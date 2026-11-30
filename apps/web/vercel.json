@@ -1,0 +1,6 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "pnpm install --filter web...",
+  "buildCommand": "pnpm --filter @refundguard/agent build && pnpm build",
+  "rewrites": [{ "source": "/:path((?!api/).*)", "destination": "/index.html" }]
+}
