@@ -45,6 +45,23 @@ RefundGuard keeps every real limit outside the model: in rules the chain enforce
 | `packages/agent` | Decisions, checks and chain actions used by the API routes. |
 | `apps/web` | React app from the `create-qorechain-dapp` viem-wagmi template, with serverless API routes: shop, chat, merchant console and dashboard. |
 
+## How it's made
+
+Both apps come from the official QoreChain templates (`create-qorechain-dapp` 0.14.0), each in its own folder with its structure kept. They were created from `apps/` with:
+
+```bash
+npx create-qorechain-dapp@0.14.0 contracts --template hardhat --network testnet --package-manager pnpm --yes --no-install
+npx create-qorechain-dapp@0.14.0 web --template viem-wagmi --network testnet --package-manager pnpm --yes --no-install
+```
+
+The repository is a pnpm workspace (`apps/*` and `packages/*`), installed once from the root with one lockfile:
+
+```bash
+pnpm install
+pnpm build
+pnpm test
+```
+
 ## Built with
 
 - QoreChain testnet, the QoreX wallet, `x/abstractaccount` spending rules, scoped EVM windows, and the `pqcVerify` and `pqcKeyStatus` precompiles

@@ -1,0 +1,12 @@
+{
+  "name": "refundguard",
+  "private": true,
+  "type": "module",
+  "description": "An AI support agent that gives real refunds inside limits QoreChain enforces.",
+  "scripts": {
+    "build": "pnpm -r --if-present build",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "dev": "pnpm --filter web dev"
+  }
+}
