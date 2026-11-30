@@ -10,7 +10,9 @@ const rest = (target: string) => ({
   changeOrigin: true,
   rewrite: (p: string) => p.replace(/^\/lcd-(testnet|mainnet)/, ""),
 });
+// /api goes to the API routes served locally (Vercel serves them itself in production).
 const proxy = {
+  "/api": { target: process.env.API_PROXY ?? "http://127.0.0.1:8787", changeOrigin: true },
   "/lcd-testnet": rest("https://api-testnet.qore.host"),
   "/lcd-mainnet": rest("https://api.qore.host"),
 };
