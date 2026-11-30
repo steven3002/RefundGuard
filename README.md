@@ -62,4 +62,4 @@ RefundGuard keeps every real limit outside the model: in rules the chain enforce
 
 ## License
 
-MIT. The licence file is added with the first code.
+MIT. See [LICENSE](LICENSE).
