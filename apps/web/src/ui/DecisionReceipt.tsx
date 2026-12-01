@@ -23,9 +23,10 @@ export function TxLink({ tx }: { tx: { hash: string; label: string } }) {
  * The companion visual: why one outcome happened, step by step. Collapsed to its result line; the
  * steps are a real ordered list, so nothing is carried by icons or colour alone.
  */
-export function DecisionReceipt({ receipt, open = false }: { receipt: Receipt; open?: boolean }) {
+export function DecisionReceipt({ receipt, open = false, stepsOnly = false }: { receipt: Receipt; open?: boolean; stepsOnly?: boolean }) {
   const r = receipt.result;
   const m = MARK[r.mark];
+  if (stepsOnly) return <Steps receipt={receipt} open={open} label="Why" className="mt-1" />;
   return (
     <div className="mt-3 rounded-[18px] bg-paper px-4 py-3 ring-1 ring-line">
       <p className="flex items-start gap-2 text-sm font-semibold">
@@ -41,38 +42,44 @@ export function DecisionReceipt({ receipt, open = false }: { receipt: Receipt; o
         </p>
       )}
       {receipt.tracker && <Tracker />}
-      <details className="group mt-1 pl-6" open={open}>
-        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-semibold [&::-webkit-details-marker]:hidden">
-          <ChevronDown aria-hidden="true" className="h-4 w-4 transition-transform duration-200 ease-out group-open:rotate-180" />
-          Details
-        </summary>
-        <ol className="space-y-2 pb-1">
-          {receipt.rows.map((row, i) => {
-            const k = MARK[row.mark];
-            return (
-              <li key={i} className="grid grid-cols-[auto_1fr] gap-x-2 text-sm">
-                <k.icon aria-hidden="true" className={`mt-0.5 h-4 w-4 ${k.color}`} />
-                <div>
-                  <p>
-                    <span className="label mr-1.5 font-bold">
-                      {i + 1} {row.step}
-                    </span>
-                    <span className="sr-only">: {k.word}. </span>
-                    <span className={row.mark === "stopped" ? "font-semibold text-danger" : ""}>{row.text}</span>
-                  </p>
-                  {(row.note || row.tx) && (
-                    <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted">
-                      {row.note && <span>{row.note}</span>}
-                      {row.tx && <TxLink tx={row.tx} />}
-                    </p>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-      </details>
+      <Steps receipt={receipt} open={open} label="Details" className="mt-1 pl-6" />
     </div>
+  );
+}
+
+function Steps({ receipt, open, label, className }: { receipt: Receipt; open: boolean; label: string; className: string }) {
+  return (
+    <details className={`group ${className}`} open={open}>
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+        <ChevronDown aria-hidden="true" className="h-4 w-4 transition-transform duration-200 ease-out group-open:rotate-180" />
+        {label}
+      </summary>
+      <ol className="space-y-2 pb-1">
+        {receipt.rows.map((row, i) => {
+          const k = MARK[row.mark];
+          return (
+            <li key={i} className="grid grid-cols-[auto_1fr] gap-x-2 text-sm">
+              <k.icon aria-hidden="true" className={`mt-0.5 h-4 w-4 ${k.color}`} />
+              <div>
+                <p>
+                  <span className="label mr-1.5 font-bold">
+                    {i + 1} {row.step}
+                  </span>
+                  <span className="sr-only">: {k.word}. </span>
+                  <span className={row.mark === "stopped" ? "font-semibold text-danger" : ""}>{row.text}</span>
+                </p>
+                {(row.note || row.tx) && (
+                  <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-muted">
+                    {row.note && <span>{row.note}</span>}
+                    {row.tx && <TxLink tx={row.tx} />}
+                  </p>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </details>
   );
 }
 

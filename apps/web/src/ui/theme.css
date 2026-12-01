@@ -100,59 +100,6 @@
   }
 }
 
-/* Pages not yet rebuilt on the new design keep readable defaults until they are. */
-.legacy {
-  @apply mx-auto max-w-page px-4 py-8 sm:px-8;
-}
-.legacy h2 {
-  @apply display mb-4 mt-8 text-4xl;
-}
-.legacy h3 {
-  @apply mb-2 mt-6 text-lg font-bold;
-}
-.legacy p {
-  @apply my-2;
-}
-.legacy .grid {
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-}
-.legacy .big {
-  @apply figure my-1 text-2xl font-bold;
-}
-.legacy .hint {
-  @apply text-muted;
-}
-.legacy button {
-  @apply btn-primary mt-2;
-}
-.legacy table {
-  @apply my-3 block w-full overflow-x-auto text-sm;
-}
-.legacy th,
-.legacy td {
-  @apply border-b border-line px-2 py-2 text-left;
-}
-.legacy .chat {
-  @apply my-4 flex flex-col gap-2;
-}
-.legacy .bubble {
-  @apply max-w-[80%] rounded-card bg-panel px-4 py-3;
-}
-.legacy .bubble.you {
-  @apply self-end bg-ink text-white;
-}
-.legacy .composer {
-  @apply flex gap-2;
-}
-.legacy .composer input {
-  @apply input;
-}
-.legacy .address {
-  @apply mono-break text-sm;
-}
-
 /* A new refund's segment grows into place (240ms); nothing else on the meter moves. */
 @keyframes meter-grow {
   from {

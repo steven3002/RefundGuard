@@ -1,6 +1,7 @@
 import { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
+import { ActivityPage } from "../features/activity/ActivityPage.js";
 import { ChatPage } from "../features/chat/ChatPage.js";
 import { MerchantConsole } from "../features/console/MerchantConsole.js";
 import { Dashboard } from "../features/dashboard/Dashboard.js";
@@ -17,11 +18,11 @@ export function App() {
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<Landing />} />
-          <Route path="shop" element={<div className="legacy"><ShopPage /></div>} />
-          <Route path="chat" element={<div className="legacy"><ChatPage /></div>} />
-          <Route path="owner" element={<div className="legacy"><Dashboard /></div>} />
-          <Route path="owner/approvals" element={<div className="legacy"><MerchantConsole /></div>} />
-          <Route path="owner/activity" element={<div className="legacy"><Dashboard /></div>} />
+          <Route path="shop" element={<ShopPage />} />
+          <Route path="chat" element={<ChatPage />} />
+          <Route path="owner" element={<Dashboard />} />
+          <Route path="owner/approvals" element={<MerchantConsole />} />
+          <Route path="owner/activity" element={<ActivityPage />} />
           {StatesPreview && (
             <Route
               path="dev/states"
