@@ -76,7 +76,7 @@ The repository is a pnpm workspace (`apps/*` and `packages/*`) with one lockfile
 
 ## Run it
 
-Requirements: Node.js 22 or later and pnpm 11. Bowline is linked by local path (`link:../../../../pq-kit`) until its public tag is published: put Bowline's folder `pq-kit` two levels above this repository (for a clone at `<dir>/x/refundguard`, at `<dir>/pq-kit`) and build it there (`pnpm install && pnpm build`).
+Requirements: Node.js 22 or later and pnpm 11. `pnpm install` fetches Bowline from its public release (`github:steven3002/bowline#v0.3.0`).
 
 ```bash
 pnpm install
@@ -180,7 +180,7 @@ Every text and control colour pair meets WCAG 2.2 AA contrast. Status always com
 ## Credits
 
 - [`create-qorechain-dapp`](https://www.npmjs.com/package/create-qorechain-dapp) 0.14.0 hardhat and viem-wagmi templates, [`@qorechain/sdk`](https://www.npmjs.com/package/@qorechain/sdk), `@qorechain/evm`, `@qorechain/qoresign` and `@qorechain/qorex-rainbowkit` (Apache-2.0).
-- **Bowline** (MIT), our own open-source library for QoreChain post-quantum approvals and agents: `PQApproval`, `PQText`, `approvalText`, `signText`, `checkInstruction`, `linkAgent`, `executeAsAgent`, `readExecution`, `ensureWindow` and its Hardhat test doubles. It includes OpenZeppelin Contracts `Strings` (MIT) and `IQorePQC.sol` from `qorechain-core` (MIT).
+- **[Bowline](https://github.com/steven3002/bowline)** 0.3.0 (MIT), our own open-source library for QoreChain post-quantum approvals and agents: `PQApproval`, `PQText`, `approvalText`, `signText`, `checkInstruction`, `linkAgent`, `executeAsAgent`, `readExecution`, `ensureWindow` and its Hardhat test doubles. It includes OpenZeppelin Contracts `Strings` (MIT) and `IQorePQC.sol` from `qorechain-core` (MIT).
 - The agent pattern (three keys, the possession-proof link, the linked key's nonce, reading refusals) follows QoreChain's official Build Before Q-Day [workshop 2 agent](https://github.com/qorechain/build-before-qday/tree/main/workshop-2/02-pq-agent) (Apache-2.0).
 - Hardhat 3 and Hardhat Ignition, viem, wagmi, RainbowKit, React, React Router, TanStack Query, Vite, Vitest, tsx, `@noble/curves` and `@cosmjs/stargate`.
 - The demo's model calls use a 0G Labs compute endpoint, plugged in through `AI_ENDPOINT`; any OpenAI-style chat-completions endpoint works.

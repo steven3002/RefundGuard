@@ -32,8 +32,8 @@ export interface RecordEntry {
 
 /**
  * The chain's own refusal text in plain words. Formats as seen on testnet: "per-tx limit 5000000uqor
- * exceeded (attempted 6000000): spending limit exceeded" (verification log E26) and Bowline's daily-limit
- * reading "daily limit … exceeded: spent X, remaining Y" (pq-kit src/agent/errors.ts, leftToday).
+ * exceeded (attempted 6000000): spending limit exceeded" and Bowline's daily-limit
+ * reading "daily limit … exceeded: spent X, remaining Y" (Bowline's src/agent/errors.ts, leftToday).
  */
 export function chainReasonInWords(reason: string): string {
   const perTx = /per-tx limit (\d+)uqor exceeded \(attempted (\d+)\)/.exec(reason);

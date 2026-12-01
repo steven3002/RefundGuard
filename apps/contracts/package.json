@@ -18,7 +18,7 @@
     "@cosmjs/stargate": "^0.39.0",
     "@qorechain/evm": "^0.14.0",
     "@qorechain/sdk": "^0.14.0",
-    "bowline": "link:../../../../pq-kit"
+    "bowline": "github:steven3002/bowline#v0.3.0"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-ignition": "^3.1.9",
