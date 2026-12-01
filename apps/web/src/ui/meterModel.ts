@@ -1,3 +1,4 @@
+import type { ChainFacts } from "../chain/direct.js";
 import type { AgentExecution, AgentStatus } from "../chain/rest.js";
 import { WEI_PER_UQOR, startOfUtcDay } from "./format.js";
 
@@ -30,8 +31,10 @@ export interface MeterNumbers {
   /** Null when either source of refusals couldn't be read. */
   refusedToday: number | null;
   paused: boolean;
-  /** The agent's access (its link) has ended: none, revoked, or past its expiry. */
-  accessEnded: boolean;
+  /** The agent's access (its link) has ended: none, revoked, or past its expiry. Null when it couldn't be checked. */
+  accessEnded: boolean | null;
+  /** "api": the agent's status route answered; "chain": it didn't, and the facts were read from the chain directly. */
+  source: "api" | "chain";
   linkExpiryMs: number | null;
   waiting: { count: number; uqor: bigint };
   reserveUqor: bigint;
@@ -43,6 +46,8 @@ export const NEARLY_USED = 0.75;
 export function meterState(input: {
   deployed: boolean;
   status?: AgentStatus;
+  /** Read from the chain directly when the status route can't be reached. */
+  fallback?: ChainFacts;
   statusPending: boolean;
   statusError: boolean;
   executions?: { items: readonly AgentExecution[]; complete: boolean };
@@ -50,9 +55,8 @@ export function meterState(input: {
   nowMs: number;
 }): MeterState {
   if (!input.deployed) return { kind: "not-deployed" };
-  if (input.statusError && !input.status) return { kind: "error" };
-  if (!input.status) return { kind: input.statusPending ? "loading" : "error" };
-  const s = input.status;
+  const s: (ChainFacts & { link?: AgentStatus["link"] }) | undefined = input.status ?? input.fallback;
+  if (!s) return { kind: input.statusPending ? "loading" : "error" };
   if (!s.rule) return { kind: "no-rule" };
   const perTxUqor = BigInt(s.rule.perTxUqor);
   const dailyUqor = BigInt(s.rule.dailyUqor);
@@ -65,8 +69,9 @@ export function meterState(input: {
   const usedUqor = today ? segments.reduce((sum, x) => sum + x.uqor, 0n) : null;
   const refusedByChain = today ? today.filter((x) => !x.success).length : null;
   const refusedToday = refusedByChain === null || input.refusedByCode === null ? null : refusedByChain + input.refusedByCode;
+  const linkKnown = !!input.status;
   const expiryMs = s.link ? Number(s.link.expiryUnix) * 1000 : null;
-  const accessEnded = !s.link || s.link.state !== "active" || (expiryMs !== null && expiryMs <= input.nowMs);
+  const accessEnded = !linkKnown ? null : !s.link || s.link.state !== "active" || (expiryMs !== null && expiryMs <= input.nowMs);
   const band =
     usedUqor === null || usedUqor === 0n ? "empty" : usedUqor >= dailyUqor ? "reached" : Number(usedUqor) >= NEARLY_USED * Number(dailyUqor) ? "nearly" : "normal";
   return {
@@ -80,6 +85,7 @@ export function meterState(input: {
       refusedToday,
       paused: s.paused,
       accessEnded,
+      source: input.status ? "api" : "chain",
       linkExpiryMs: expiryMs,
       waiting: { count: s.openRequests.length, uqor: s.openRequests.reduce((sum, r) => sum + BigInt(r.amountWei) / WEI_PER_UQOR, 0n) },
       reserveUqor: BigInt(s.reserveWei) / WEI_PER_UQOR,

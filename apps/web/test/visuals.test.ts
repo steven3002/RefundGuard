@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { REPLIES, outsideWindowReply, overCapReply, refundedReply } from "../../../packages/agent/src/replies.js";
 import { buildRecord, chainReasonInWords, todayCounts } from "../src/chain/activity.js";
+import { pickRule } from "../src/chain/direct.js";
 import { AGENT_REPLIES, replyKind, safeReply } from "../src/chain/chatApi.js";
 import type { AgentExecution, AgentStatus } from "../src/chain/rest.js";
 import { meterState, segmentLayout } from "../src/ui/meterModel.js";
@@ -92,6 +93,22 @@ describe("the guardrail meter reads only the chain, and never shows 'couldn't ch
     expect(over.reduce((s, g) => s + g.share, 0)).toBeCloseTo(1);
     const tiny = segmentLayout([seg("a", 1_000n), seg("b", 1_000n), seg("c", 5_000_000n)], 200_000_000n);
     expect(tiny.map((g) => g.segments.length)).toEqual([2, 1]);
+  });
+});
+
+describe("when the agent's service doesn't answer, the meter reads the chain directly", () => {
+  it("reads the agent's rule the way the agent does", () => {
+    const body = { rules: [{ id: "other", enabled: false, per_tx_limit: "1", daily_limit: "2" }, { id: "agent", enabled: true, per_tx_limit: "5000000", daily_limit: "20000000" }] };
+    expect(pickRule(body)).toEqual({ perTxUqor: "5000000", dailyUqor: "20000000" });
+    expect(pickRule({ rules: [] })).toBeNull();
+    expect(() => pickRule({})).toThrow(/unexpected shape/);
+  });
+  it("draws the meter from those facts and says the agent's access couldn't be checked", () => {
+    const fallback = { rule: { perTxUqor: "5000000", dailyUqor: "20000000" }, paused: false, reserveWei: (8n * QOR).toString(), openRequests: [] };
+    const s = meterState({ deployed: true, fallback, statusPending: false, statusError: true, executions: { items: [exec("a", 2)], complete: true }, refusedByCode: 0, nowMs: NOW });
+    expect(s.kind).toBe("ready");
+    if (s.kind !== "ready") return;
+    expect(s.m).toMatchObject({ source: "chain", accessEnded: null, usedUqor: 2_000_000n, dailyUqor: 20_000_000n });
   });
 });
 

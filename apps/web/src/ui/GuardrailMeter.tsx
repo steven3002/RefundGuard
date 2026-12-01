@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 import { todayCounts } from "../chain/activity.js";
+import { useChainFacts } from "../chain/direct.js";
 import { VAULT_ADDRESS } from "../chain/generated/contracts.js";
 import { useAgentStatus, useEventTimes, useExecutions, useVaultEvents } from "../chain/live.js";
 import { explorerTx } from "../chain/rest.js";
@@ -25,12 +26,14 @@ export function useMeter() {
   const executions = useExecutions();
   const events = useVaultEvents();
   const times = useEventTimes(events.data?.decisions.map((d) => d.hash) ?? []);
+  const fallback = useChainFacts(status.isError);
   const now = useNow(1000);
   const counts = todayCounts({ events: events.data, times: times.data, nowMs: now });
   const state = meterState({
     deployed: !isZeroAddress(VAULT_ADDRESS),
     status: status.data,
-    statusPending: status.isPending,
+    fallback: status.data ? undefined : fallback.data,
+    statusPending: status.isPending || (status.isError && fallback.isPending),
     statusError: status.isError,
     executions: executions.isError ? undefined : executions.data,
     refusedByCode: events.isError || times.isError ? null : counts.refusedByCode,
@@ -40,8 +43,9 @@ export function useMeter() {
     void status.refetch();
     void executions.refetch();
     void events.refetch();
+    if (status.isError) void fallback.refetch();
   };
-  return { state, updatedAt: status.dataUpdatedAt || null, now, retry };
+  return { state, updatedAt: (status.data ? status.dataUpdatedAt : fallback.dataUpdatedAt) || null, now, retry };
 }
 
 const FULL = "rounded-card bg-paper p-5 ring-1 ring-line sm:p-7";
@@ -149,6 +153,11 @@ function Ready({ m, now, onRetry, ownerView }: { m: MeterNumbers; now: number; o
         <p className="mt-3 flex items-start gap-2 text-sm font-semibold">
           <Pause aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-checking" />
           {ownerView ? "Paused: the agent can't refund until you resume." : "Paused by the shop owner: the agent can't refund until they resume."}
+        </p>
+      )}
+      {m.source === "chain" && (
+        <p className="mt-3 text-xs text-muted">
+          The agent's service isn't answering, so these limits were read from the chain directly. Its access couldn't be checked.
         </p>
       )}
       {m.accessEnded && (
