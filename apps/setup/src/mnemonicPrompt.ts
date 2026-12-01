@@ -33,13 +33,13 @@ function hiddenQuestion(question: string): Promise<string> {
   });
 }
 
-function firstLine(): Promise<string> {
-  const rl = createInterface({ input: process.stdin, terminal: false });
-  return new Promise((resolve, reject) => {
-    rl.once("line", (line) => {
-      rl.close();
-      resolve(line);
-    });
-    rl.once("close", () => reject(new Error("No mnemonic was given.")));
-  });
+async function firstLine(): Promise<string> {
+  let input = "";
+  for await (const chunk of process.stdin) {
+    input += chunk.toString();
+    if (input.includes("\n")) break;
+  }
+  const line = input.split(/\r?\n/)[0];
+  if (!line?.trim()) throw new Error("No mnemonic was given.");
+  return line;
 }
