@@ -107,7 +107,7 @@ In `apps/contracts/.env` (see `.env.example`), set the merchant's `QORE_MNEMONIC
 ```bash
 pnpm --filter contracts window register          # once: the merchant's ML-DSA-87 key
 pnpm --filter contracts window open              # an unscoped deploy window (deploy before any scoped window)
-pnpm --filter contracts deploy                   # Shop, RefundVault, items, reserve
+pnpm --filter contracts run deploy               # Shop, RefundVault, items, reserve (`run`: `pnpm deploy` is pnpm's own command)
 pnpm --filter contracts check:precompiles        # live pqcKeyStatus / pqcVerify, no state override
 pnpm --filter contracts export:abi               # ABIs and addresses for the web app
 ```
@@ -122,7 +122,24 @@ pnpm --filter contracts export:abi               # ABIs and addresses for the we
 
 ## Testnet deployment
 
-Not deployed yet. Addresses (0x and qor1) and transaction hashes are added here after the deploy.
+QoreChain testnet (`qorechain-diana`, EVM chain id 9800), deployed on 1 Dec 2026 from block 11,064,894. Explorer: `https://explore.qore.network/tx/<hash>` (switch the explorer to Testnet).
+
+| What | 0x | qor1 |
+|---|---|---|
+| `Shop` | `0x8eb08f28c55E249dC5d3617C3fBa70B9a107974a` | `qor136cg72x9tcjfm3wnv97rlwnshxss09627fk8l4` |
+| `RefundVault` | `0x210acD2745980c1Adb98Be3AaA38A08Ab29941AC` | `qor1yy9v6f69nqxp4kuchca25w9q32efjsdvp36ctm` |
+| Merchant (test account) | `0x827C3C150d6E8E6e5D4F8D6E1ce452e213055a11` | `qor1sf7rc9gdd68xuh2034hpeezjugfs2ks3hxmc4a` |
+| Agent account | `0x15F026765957091E68FB8B99F29e8318c8dB7E4A` | `qor1zhczvaje2uy3u68m3wvl985rrrydklj26ksw8f` |
+| Agent key (ed25519) | `0xb052bcb40632472ab44f37ee05f7b0ec60576883ab45fef4fd8bca73d4af7f25` | |
+
+- **Items:** #1 field notebook, 2 QOR (refunded instantly); #2 jacket, 8 QOR (needs the merchant's approval). Reserve: 8 QOR.
+- **The agent's rule:** `RefundVault.refund(uint256)` only (`0x278ecde1`), 5 QOR per refund, 20 QOR per UTC day, `uqor` only. The link expires 31 Dec 2026 03:18 UTC. The agent's own window lists only the vault.
+- **Recorded runs** (test accounts signing from Node, not QoreX):
+  - an instant refund through the chat: `433F6F2BE2622C88F2A7CE7A413F5B4E1EC8A4A505D6E9602ECE17B1715C64D6`;
+  - the agent key used directly for 6 QOR, refused by the chain's per-refund cap: `176CD100F64122C42E3B1FF294A281467BD6EE86FF4A5C0E332B7EC00E0F261A`;
+  - an 8 QOR refund escalated (`0x15432ff3c846ca49ca0eaa736fcea5c76d9456fa1510fe4c60fd7934acfb830d`) and paid from the reserve with the merchant's ML-DSA-87 approval (`0x0d0f5e22c10f89b191c14126113513b9cd74fd0b795b21211e63d9c5cbf585b2`);
+  - a signed pause (`0x39e4c44d776d6e07b550f9463b137ef1bcd1f38963b8fb353b45bd3ec19b0f4e`) and resume (`0x9492c263523540187d41b4c54c000af4e8455a7c691fc35d770abbc7cc8f1a7b`).
+- **Deployment record:** `apps/contracts/ignition/deployments/chain-9800/`.
 
 ## Tests
 

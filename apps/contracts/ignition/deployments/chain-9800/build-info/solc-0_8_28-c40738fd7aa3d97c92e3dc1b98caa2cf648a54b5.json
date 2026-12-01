@@ -1,0 +1,49 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_28-c40738fd7aa3d97c92e3dc1b98caa2cf648a54b5",
+  "solcVersion": "0.8.28",
+  "solcLongVersion": "0.8.28+commit.7893614a",
+  "compilerType": "solc",
+  "toolVersions": {
+    "hardhat": "3.23.0"
+  },
+  "userSourceNameMap": {
+    "contracts/shop/Shop.sol": "project/contracts/shop/Shop.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "cancun",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode.linkReferences",
+            "evm.bytecode.object",
+            "evm.bytecode.opcodes",
+            "evm.bytecode.sourceMap",
+            "evm.deployedBytecode.immutableReferences",
+            "evm.deployedBytecode.linkReferences",
+            "evm.deployedBytecode.object",
+            "evm.deployedBytecode.opcodes",
+            "evm.deployedBytecode.sourceMap",
+            "evm.methodIdentifiers"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/shop/Shop.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\n\n/// @title Shop\n/// @notice Sells items for QOR, records every order on chain and forwards each payment to the merchant.\ncontract Shop {\n    struct Item {\n        uint256 price;\n        bool active;\n    }\n\n    struct Order {\n        address payer;\n        uint64 itemId;\n        uint64 paidAt;\n        uint256 amount;\n        uint256 refunded;\n    }\n\n    address public immutable merchant;\n    /// @notice The refund vault; the only caller of {markRefunded}. Set once by the merchant.\n    address public vault;\n    uint256 public orderCount;\n\n    mapping(uint256 => Item) public items;\n    mapping(uint256 => Order) private _orders;\n    mapping(address => uint256[]) private _ordersOf;\n\n    event ItemSet(uint256 indexed itemId, uint256 price, bool active);\n    event Ordered(uint256 indexed orderId, address indexed payer, uint256 indexed itemId, uint256 amount);\n    event RefundRecorded(uint256 indexed orderId, uint256 amount, uint256 totalRefunded);\n    event VaultSet(address vault);\n\n    error NotMerchant();\n    error NotVault();\n    error VaultAlreadySet();\n    error ZeroAddress();\n    error ItemUnavailable(uint256 itemId);\n    error WrongPayment(uint256 expected, uint256 sent);\n    error UnknownOrder(uint256 orderId);\n    error OverRefundable(uint256 orderId, uint256 refundable, uint256 requested);\n    error ForwardFailed();\n\n    constructor(address merchant_) {\n        if (merchant_ == address(0)) revert ZeroAddress();\n        merchant = merchant_;\n    }\n\n    modifier onlyMerchant() {\n        if (msg.sender != merchant) revert NotMerchant();\n        _;\n    }\n\n    function setVault(address vault_) external onlyMerchant {\n        if (vault != address(0)) revert VaultAlreadySet();\n        if (vault_ == address(0)) revert ZeroAddress();\n        vault = vault_;\n        emit VaultSet(vault_);\n    }\n\n    function setItem(uint256 itemId, uint256 price, bool active) external onlyMerchant {\n        items[itemId] = Item(price, active);\n        emit ItemSet(itemId, price, active);\n    }\n\n    /// @notice Buys one item: the value must equal its price, and it goes straight to the merchant.\n    function buy(uint256 itemId) external payable returns (uint256 orderId) {\n        Item memory item = items[itemId];\n        if (!item.active || item.price == 0) revert ItemUnavailable(itemId);\n        if (msg.value != item.price) revert WrongPayment(item.price, msg.value);\n\n        orderId = ++orderCount;\n        _orders[orderId] = Order(msg.sender, uint64(itemId), uint64(block.timestamp), msg.value, 0);\n        _ordersOf[msg.sender].push(orderId);\n        emit Ordered(orderId, msg.sender, itemId, msg.value);\n\n        (bool ok, ) = merchant.call{value: msg.value}(\"\");\n        if (!ok) revert ForwardFailed();\n    }\n\n    /// @notice Records a refund paid by the vault; never more than what is left of the order.\n    function markRefunded(uint256 orderId, uint256 amount) external {\n        if (msg.sender != vault) revert NotVault();\n        Order storage o = _orders[orderId];\n        if (o.payer == address(0)) revert UnknownOrder(orderId);\n        uint256 left = o.amount - o.refunded;\n        if (amount > left) revert OverRefundable(orderId, left, amount);\n        o.refunded += amount;\n        emit RefundRecorded(orderId, amount, o.refunded);\n    }\n\n    function order(uint256 orderId) external view returns (Order memory) {\n        return _orders[orderId];\n    }\n\n    function refundable(uint256 orderId) external view returns (uint256) {\n        Order storage o = _orders[orderId];\n        return o.amount - o.refunded;\n    }\n\n    function ordersOf(address payer) external view returns (uint256[] memory) {\n        return _ordersOf[payer];\n    }\n}\n"
+      }
+    }
+  }
+}

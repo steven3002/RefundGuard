@@ -12,3 +12,6 @@ typechain-types/
 *.log
 .DS_Store
 Thumbs.db
+
+# Ignition deployment records are committed
+!apps/contracts/ignition/deployments/**/artifacts/
