@@ -1,0 +1,154 @@
+/* Fonts, self-hosted (latin subsets only): Anton for display, Space Mono for figures and labels, Inter for reading. */
+@import "@fontsource/anton/latin-400.css";
+@import "@fontsource/space-mono/latin-400.css";
+@import "@fontsource/space-mono/latin-700.css";
+
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    background: #ffffff;
+    color: #111111;
+  }
+  body {
+    @apply bg-paper font-sans text-base text-ink antialiased;
+    overflow-x: hidden;
+  }
+  /* Focus: a 2px ink ring with a 2px offset, on every control (3:1 or more on white and on panels). */
+  :focus-visible {
+    outline: 2px solid #111111;
+    outline-offset: 2px;
+  }
+  .on-dark :focus-visible {
+    outline-color: #facc15;
+  }
+  a {
+    @apply underline-offset-4;
+  }
+  ::placeholder {
+    color: #555555;
+    opacity: 1;
+  }
+}
+
+@layer components {
+  /* Display headings: the mood board's bold condensed face, upper case. */
+  .display {
+    @apply font-display uppercase leading-[0.98] tracking-[0.01em];
+  }
+  /* Small mono labels ("eyebrows"), figures and ledgers. */
+  .label {
+    @apply font-mono text-xs uppercase tracking-[0.04em];
+  }
+  .figure {
+    @apply font-mono tabular-nums;
+  }
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-pill px-5 text-sm font-semibold transition-colors duration-150 ease-out disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply btn bg-ink text-white hover:bg-[#2b2b2b] disabled:bg-[#555555];
+  }
+  .btn-secondary {
+    @apply btn border border-control bg-paper text-ink hover:border-ink disabled:text-muted;
+  }
+  .btn-quiet {
+    @apply inline-flex min-h-11 items-center gap-1.5 rounded-pill px-2 text-sm font-semibold text-ink underline decoration-1 underline-offset-4 hover:decoration-2;
+  }
+  .pill {
+    @apply inline-flex items-center gap-1.5 rounded-pill px-3 py-1 font-mono text-xs;
+  }
+  .card {
+    @apply rounded-card bg-paper p-5 ring-1 ring-line sm:p-6;
+  }
+  .panel {
+    @apply rounded-card bg-panel p-5 sm:p-6;
+  }
+  .input {
+    @apply min-h-11 w-full rounded-pill border border-control bg-paper px-4 text-base text-ink;
+  }
+  .link {
+    @apply font-semibold text-ink underline decoration-1 underline-offset-4 hover:decoration-2;
+  }
+  .mono-break {
+    @apply font-mono;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Pages not yet rebuilt on the new design keep readable defaults until they are. */
+.legacy {
+  @apply mx-auto max-w-page px-4 py-8 sm:px-8;
+}
+.legacy h2 {
+  @apply display mb-4 mt-8 text-4xl;
+}
+.legacy h3 {
+  @apply mb-2 mt-6 text-lg font-bold;
+}
+.legacy p {
+  @apply my-2;
+}
+.legacy .grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+.legacy .big {
+  @apply figure my-1 text-2xl font-bold;
+}
+.legacy .hint {
+  @apply text-muted;
+}
+.legacy button {
+  @apply btn-primary mt-2;
+}
+.legacy table {
+  @apply my-3 block w-full overflow-x-auto text-sm;
+}
+.legacy th,
+.legacy td {
+  @apply border-b border-line px-2 py-2 text-left;
+}
+.legacy .chat {
+  @apply my-4 flex flex-col gap-2;
+}
+.legacy .bubble {
+  @apply max-w-[80%] rounded-card bg-panel px-4 py-3;
+}
+.legacy .bubble.you {
+  @apply self-end bg-ink text-white;
+}
+.legacy .composer {
+  @apply flex gap-2;
+}
+.legacy .composer input {
+  @apply input;
+}
+.legacy .address {
+  @apply mono-break text-sm;
+}
