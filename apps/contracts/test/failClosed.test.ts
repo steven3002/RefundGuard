@@ -12,9 +12,9 @@ describe("RefundVault fails closed", async () => {
   async function deploy(install: { installVerify: boolean; installKeyStatus: boolean } | null) {
     const { viem, provider } = await network.create();
     if (install) await installPqcMocks({ provider, artifacts, ...install });
-    const [merchant, agent, customer] = await viem.getWalletClients();
+    const [merchant, agent, customer, , refunder] = await viem.getWalletClients();
     const shop = await viem.deployContract("Shop", [merchant.account.address]);
-    const vault = await viem.deployContract("RefundVault", [merchant.account.address, agent.account.address, shop.address, CHAIN]);
+    const vault = await viem.deployContract("RefundVault", [merchant.account.address, refunder.account.address, agent.account.address, shop.address, CHAIN]);
     await shop.write.setVault([vault.address]);
     await shop.write.setItem([1n, parseEther("8"), true]);
     await shop.write.buy([1n], { value: parseEther("8"), account: customer.account });

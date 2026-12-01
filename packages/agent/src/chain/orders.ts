@@ -60,9 +60,9 @@ export async function readPaused(config: AgentConfig): Promise<boolean> {
   return publicClientOf(config).readContract({ address: config.vault, abi: VAULT_ABI, functionName: "paused" });
 }
 
-/** The rule that binds the agent key: the account's first enabled rule (the setup tool writes one, `agent`). */
+/** The rule that binds the agent key on the float account: its enabled rule (the setup tool writes one, `agent`). */
 export async function readRule(config: AgentConfig): Promise<{ perTxUqor: bigint; dailyUqor: bigint; allowedEvmCalls: string[] } | null> {
-  const { rules } = await fetchSpendingRules({ rest: config.rest, address: config.merchantNative });
+  const { rules } = await fetchSpendingRules({ rest: config.rest, address: config.refunderNative });
   const rule = rules.find((r) => r.enabled && r.id === "agent") ?? rules.find((r) => r.enabled);
   return rule ? { perTxUqor: rule.perTxLimit, dailyUqor: rule.dailyLimit, allowedEvmCalls: rule.allowedEvmCalls } : null;
 }
@@ -101,7 +101,7 @@ export async function agentStatus(config: AgentConfig) {
   const agent = await deriveUnifiedAccount(config.agentMnemonic, 0);
   const client = publicClientOf(config);
   const [keys, rule, w, balance, reserve, paused, open] = await Promise.all([
-    fetchAuthenticators({ rest: config.rest, address: config.merchantNative }),
+    fetchAuthenticators({ rest: config.rest, address: config.refunderNative }),
     readRule(config),
     fetchEvmWindow({ rest: config.rest, address: agent.cosmos }),
     uqorBalance(config, agent.cosmos),
@@ -114,6 +114,7 @@ export async function agentStatus(config: AgentConfig) {
     agentAccount: agent.evm,
     agentKey: `0x${agentPubHex}`,
     merchant: config.merchant,
+    refunder: config.refunder,
     shop: config.shop,
     vault: config.vault,
     paused,

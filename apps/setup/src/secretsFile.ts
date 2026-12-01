@@ -18,6 +18,9 @@ export interface Network {
 export interface LinkRecord {
   merchant: string;
   merchantNative: string;
+  /** The float account the agent key is linked to. */
+  refunder: string;
+  refunderNative: string;
   shop: string;
   vault: string;
   txHash: string;
@@ -27,7 +30,7 @@ export interface LinkRecord {
 }
 
 export interface Secrets {
-  version: 1;
+  version: 1 | 2;
   createdAt: string;
   /** The linked ed25519 agent key's 32-byte seed, hex. Secret. */
   agentKeySeedHex: string;
@@ -35,6 +38,13 @@ export interface Secrets {
   /** The agent account's mnemonic. Secret. */
   agentMnemonic: string;
   agentAccount: { evm: string; cosmos: string };
+  /**
+   * The refund float account's mnemonic (version 2). The agent key is linked to this account, which
+   * holds only the instant-refund float, so a stolen agent key cannot reach the merchant's own funds.
+   * Secret.
+   */
+  floatMnemonic?: string;
+  floatAccount?: { evm: string; cosmos: string };
   link?: LinkRecord;
 }
 
@@ -106,4 +116,9 @@ export function accountSigner(account: UnifiedAccount, net: Network, opts: { gas
 
 export async function agentAccountOf(secrets: Secrets): Promise<UnifiedAccount> {
   return deriveUnifiedAccount(secrets.agentMnemonic, 0);
+}
+
+export async function floatAccountOf(secrets: Secrets): Promise<UnifiedAccount> {
+  if (!secrets.floatMnemonic) throw new Error("This secrets file has no refund float account. Run `init` to add one.");
+  return deriveUnifiedAccount(secrets.floatMnemonic, 0);
 }

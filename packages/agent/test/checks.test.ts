@@ -192,6 +192,7 @@ const BASE_ENV = {
   SHOP_ADDRESS: VAULT,
   VAULT_ADDRESS: VAULT,
   MERCHANT_ADDRESS: CUSTOMER,
+  REFUNDER_ADDRESS: "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
   AI_ENDPOINT: "https://ai.example",
   AI_KEY: "secret-key-value",
 };
@@ -199,7 +200,7 @@ const BASE_ENV = {
 describe("settings", () => {
   it("name a missing or malformed setting without echoing values", () => {
     expect(loadConfig(BASE_ENV).merchantNative).toMatch(/^qor1/);
-    for (const [name, value] of [["AI_KEY", ""], ["VAULT_ADDRESS", "secret-key-value"], ["AGENT_KEY_SEED", "secret-key-value"], ["AI_ENDPOINT", "secret-key-value"]]) {
+    for (const [name, value] of [["AI_KEY", ""], ["REFUNDER_ADDRESS", CUSTOMER], ["REFUNDER_ADDRESS", ""], ["VAULT_ADDRESS", "secret-key-value"], ["AGENT_KEY_SEED", "secret-key-value"], ["AI_ENDPOINT", "secret-key-value"]]) {
       const err = (() => {
         try {
           loadConfig({ ...BASE_ENV, [name]: value });

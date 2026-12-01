@@ -24,15 +24,16 @@ RefundGuard keeps every real limit outside the model: in rules the chain enforce
 
 ## How it works
 
-### Three keys, three roles
+### Four accounts, four roles
 
 | Key | Where it lives | What it can do |
 |---|---|---|
-| **Merchant account** (secp256k1 + ML-DSA-87) | QoreX (and, only while the setup tool runs, the merchant's own machine) | Holds the money; links and revokes the agent; signs approvals and pause texts; withdraws the reserve |
-| **Agent key** (ed25519) | Backend setting `AGENT_KEY_SEED` | Calls `RefundVault.refund` from the merchant's account, inside the on-chain rule: per-refund cap, daily cap, `uqor` only, that one function, until the link expires |
+| **Merchant account** (secp256k1 + ML-DSA-87) | QoreX; its mnemonic is never typed into the setup tool | Owns the shop and the reserve; signs approvals and pause texts; withdraws the reserve |
+| **Refund float account** (secp256k1 + ML-DSA-87) | The setup tool's secrets file on the merchant's machine | Holds the instant-refund float and nothing else; the agent key is linked to it; the vault accepts `refund` from it |
+| **Agent key** (ed25519) | Backend setting `AGENT_KEY_SEED` | Spends the float account's QOR inside the on-chain rule: per-refund cap, daily cap, `uqor` only, calls to `RefundVault.refund` until the link expires |
 | **Agent account** (secp256k1 + ML-DSA-87) | Backend setting `AGENT_MNEMONIC` | Relays the agent key's requests and pays their fees; makes its own calls to the vault (approval requests, decision records, relayed approvals and pauses) inside its own scoped EVM window, which lists only the vault |
 
-If the backend were fully compromised, the worst case is refunds of real orders to their real payers within today's cap. The reserve moves only with the merchant's ML-DSA-87 signature.
+**Why a separate float account.** A linked key's rule limits calls *with data*; it does not stop a plain QOR transfer to any address. The agent key can send its account's QOR anywhere, up to the rule's caps (tested on testnet). So the key is linked to an account that holds only a small float, never to the merchant's own account. If the backend were fully compromised, the worst case is the float account's balance, at most the daily cap per UTC day, sent anywhere; the reserve and the merchant's funds move only with the merchant's ML-DSA-87 signature or their own account. Fund the float with what you are willing to lose in a day.
 
 ### Post-quantum design
 
@@ -87,22 +88,22 @@ pnpm typecheck
 ### Set up the agent (merchant, on your own machine)
 
 ```bash
-pnpm --filter setup start init                     # agent key + agent account, saved to ~/.refundguard/agent-secrets.json (mode 600)
-# send the agent account a little QOR, then:
-pnpm --filter setup start register                 # registers the agent account's ML-DSA-87 key
+pnpm --filter setup start init                     # agent key, agent account and float account, saved to ~/.refundguard/agent-secrets.json (mode 600)
+# send the agent account a little QOR and the float account its float, then:
+pnpm --filter setup start register                 # registers both accounts' ML-DSA-87 keys
 # deploy the contracts (below), then:
-pnpm --filter setup start link --vault 0x<vault> --per-refund 50 --per-day 200 --days 30   # asks for your mnemonic (hidden, never saved)
+pnpm --filter setup start link --vault 0x<vault> --per-refund 50 --per-day 200 --days 30   # the float account signs it; no mnemonic is typed
 pnpm --filter setup start window                   # opens the agent's own window, scoped to the vault
 pnpm --filter setup start status                   # link expiry, rule, window, balances
 pnpm --filter setup start env                      # prints the hosting settings (secrets: your own terminal only)
 pnpm --filter setup start revoke                   # ends the link
 ```
 
-`link` prints the address and ML-DSA-87 key it derived from your mnemonic, and refuses to sign unless they match the vault's merchant and the key registered on chain. The testnet deployment uses 5 QOR per refund and 20 QOR per day.
+`link` prints the float account and ML-DSA-87 key it derived, and refuses to sign unless they match the vault's refunder and the key registered on chain. `revoke` ends the link (`--account merchant` is for a link made on the merchant's own account before the float account existed). The testnet deployment uses 5 QOR per refund and 20 QOR per day.
 
 ### Deploy the contracts
 
-In `apps/contracts/.env` (see `.env.example`), set the merchant's `QORE_MNEMONIC` and `PRIVATE_KEY` for the same account, and `REFUNDGUARD_AGENT_ACCOUNT` from `init`. Then:
+In `apps/contracts/.env` (see `.env.example`), set the merchant's `QORE_MNEMONIC` and `PRIVATE_KEY` for the same account, and `REFUNDGUARD_REFUNDER_ACCOUNT` and `REFUNDGUARD_AGENT_ACCOUNT` from `init`. Then:
 
 ```bash
 pnpm --filter contracts window register          # once: the merchant's ML-DSA-87 key
@@ -114,7 +115,7 @@ pnpm --filter contracts export:abi               # ABIs and addresses for the we
 
 ### Settings for the API routes
 
-`AGENT_KEY_SEED`, `AGENT_MNEMONIC`, `SHOP_ADDRESS`, `VAULT_ADDRESS`, `MERCHANT_ADDRESS`, `AI_ENDPOINT`, `AI_KEY`, and optionally `AI_MODEL`, `CHAIN_ID`, `CHAIN_REST`, `CHAIN_RPC`, `EVM_RPC` and `REFUND_WINDOW_DAYS` (default 30). `setup env` prints all but the AI ones. Store `AGENT_KEY_SEED`, `AGENT_MNEMONIC` and `AI_KEY` as sensitive values. Nothing secret is bundled into the browser app.
+`AGENT_KEY_SEED`, `AGENT_MNEMONIC`, `SHOP_ADDRESS`, `VAULT_ADDRESS`, `MERCHANT_ADDRESS`, `REFUNDER_ADDRESS`, `AI_ENDPOINT`, `AI_KEY`, and optionally `AI_MODEL`, `CHAIN_ID`, `CHAIN_REST`, `CHAIN_RPC`, `EVM_RPC` and `REFUND_WINDOW_DAYS` (default 30). `setup env` prints all but the AI ones. Store `AGENT_KEY_SEED`, `AGENT_MNEMONIC` and `AI_KEY` as sensitive values. Nothing secret is bundled into the browser app.
 
 ### Run locally
 
@@ -122,24 +123,21 @@ pnpm --filter contracts export:abi               # ABIs and addresses for the we
 
 ## Testnet deployment
 
-QoreChain testnet (`qorechain-diana`, EVM chain id 9800), deployed on 1 Dec 2026 from block 11,064,894. Explorer: `https://explore.qore.network/tx/<hash>` (switch the explorer to Testnet).
+QoreChain testnet (`qorechain-diana`, EVM chain id 9800), deployed on 1 Dec 2026 from block 11,087,464. Explorer: `https://explore.qore.network/tx/<hash>` (switch the explorer to Testnet).
 
 | What | 0x | qor1 |
 |---|---|---|
-| `Shop` | `0x8eb08f28c55E249dC5d3617C3fBa70B9a107974a` | `qor136cg72x9tcjfm3wnv97rlwnshxss09627fk8l4` |
-| `RefundVault` | `0x210acD2745980c1Adb98Be3AaA38A08Ab29941AC` | `qor1yy9v6f69nqxp4kuchca25w9q32efjsdvp36ctm` |
+| `Shop` | `0x4d0b3B6f3f3950F569f8c1b37b0B72bFE8389f65` | `qor1f59nkmel89g0260ccxehkzmjhl5r38m9k4r9jg` |
+| `RefundVault` | `0x807165abbEE7fcE9689a238A60f78aC237607488` | `qor1spckt2a7ul7wj6y6yw9xpau2cgmkqayg9ukrhd` |
 | Merchant (test account) | `0x827C3C150d6E8E6e5D4F8D6E1ce452e213055a11` | `qor1sf7rc9gdd68xuh2034hpeezjugfs2ks3hxmc4a` |
+| Refund float account | `0xE923009515E770B46D7af2380C4F9188C88Ea30A` | `qor1ay3sp9g4uactgmt67guqcnu33rygagc2z48lp5` |
 | Agent account | `0x15F026765957091E68FB8B99F29e8318c8dB7E4A` | `qor1zhczvaje2uy3u68m3wvl985rrrydklj26ksw8f` |
 | Agent key (ed25519) | `0xb052bcb40632472ab44f37ee05f7b0ec60576883ab45fef4fd8bca73d4af7f25` | |
 
 - **Items:** #1 field notebook, 2 QOR (refunded instantly); #2 jacket, 8 QOR (needs the merchant's approval). Reserve: 8 QOR.
-- **The agent's rule:** `RefundVault.refund(uint256)` only (`0x278ecde1`), 5 QOR per refund, 20 QOR per UTC day, `uqor` only. The link expires 31 Dec 2026 03:18 UTC. The agent's own window lists only the vault.
-- **Recorded runs** (test accounts signing from Node, not QoreX):
-  - an instant refund through the chat: `433F6F2BE2622C88F2A7CE7A413F5B4E1EC8A4A505D6E9602ECE17B1715C64D6`;
-  - the agent key used directly for 6 QOR, refused by the chain's per-refund cap: `176CD100F64122C42E3B1FF294A281467BD6EE86FF4A5C0E332B7EC00E0F261A`;
-  - an 8 QOR refund escalated (`0x15432ff3c846ca49ca0eaa736fcea5c76d9456fa1510fe4c60fd7934acfb830d`) and paid from the reserve with the merchant's ML-DSA-87 approval (`0x0d0f5e22c10f89b191c14126113513b9cd74fd0b795b21211e63d9c5cbf585b2`);
-  - a signed pause (`0x39e4c44d776d6e07b550f9463b137ef1bcd1f38963b8fb353b45bd3ec19b0f4e`) and resume (`0x9492c263523540187d41b4c54c000af4e8455a7c691fc35d770abbc7cc8f1a7b`).
-- **Deployment record:** `apps/contracts/ignition/deployments/chain-9800/`.
+- **The agent's rule** (on the float account): `RefundVault.refund(uint256)` only (`0x278ecde1`), 5 QOR per refund, 20 QOR per UTC day, `uqor` only. The link expires 31 Dec 2026 12:23 UTC. The agent's own window lists only the vault.
+- **Deployment record:** `apps/contracts/ignition/deployments/refundguard-v2/`.
+- **Earlier deployment** (superseded on 1 Dec 2026, when a security review found that a key linked to the merchant's own account could send plain QOR anywhere; its link was revoked and its reserve withdrawn): `Shop` `0x8eb08f28c55E249dC5d3617C3fBa70B9a107974a`, `RefundVault` `0x210acD2745980c1Adb98Be3AaA38A08Ab29941AC`, record in `apps/contracts/ignition/deployments/chain-9800/`.
 
 ## Tests
 

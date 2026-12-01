@@ -11,7 +11,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const deployment = join(root, "ignition/deployments/chain-9800");
+/** The Ignition deployment id `pnpm run deploy` uses (the first deployment, `chain-9800`, is kept as history). */
+const deployment = join(root, "ignition/deployments/refundguard-v2");
 const out = join(root, "../web/src/chain/generated/contracts.ts");
 const ZERO = "0x0000000000000000000000000000000000000000";
 
@@ -35,13 +36,14 @@ function readDeployment() {
     .map((l) => JSON.parse(l) as JournalLine);
   const vaultInit = journal.find((l) => l.futureId === "RefundGuardModule#RefundVault" && Array.isArray(l.constructorArgs));
   const shopConfirm = journal.find((l) => l.futureId === "RefundGuardModule#Shop" && l.type === "TRANSACTION_CONFIRM");
-  const [merchant, agentAccount] = (vaultInit?.constructorArgs ?? []) as string[];
+  const [merchant, refunder, agentAccount] = (vaultInit?.constructorArgs ?? []) as string[];
   const deployBlock = shopConfirm?.receipt?.blockNumber;
-  if (!merchant || !agentAccount || deployBlock === undefined) throw new Error("The deployment journal is incomplete; finish the deploy first.");
+  if (!merchant || !refunder || !agentAccount || deployBlock === undefined) throw new Error("The deployment journal is incomplete; finish the deploy first.");
   return {
     shop: addresses["RefundGuardModule#Shop"],
     vault: addresses["RefundGuardModule#RefundVault"],
     merchant,
+    refunder,
     agentAccount,
     deployBlock,
   };
@@ -57,6 +59,7 @@ export const EVM_CHAIN_ID = 9800;
 export const SHOP_ADDRESS = "${d?.shop ?? ZERO}" as const;
 export const VAULT_ADDRESS = "${d?.vault ?? ZERO}" as const;
 export const MERCHANT_ADDRESS = "${d?.merchant ?? ZERO}" as const;
+export const REFUNDER_ADDRESS = "${d?.refunder ?? ZERO}" as const;
 export const AGENT_ACCOUNT = "${d?.agentAccount ?? ZERO}" as const;
 export const DEPLOY_BLOCK = ${d?.deployBlock ?? 0}n;
 
@@ -68,4 +71,4 @@ export const vaultAbi = ${value(abiOf("refunds/RefundVault.sol/RefundVault.json"
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, source);
 console.log(`wrote ${out}`);
-if (d) console.log(`shop ${d.shop}, vault ${d.vault}, merchant ${d.merchant}, agent account ${d.agentAccount}, deploy block ${d.deployBlock}`);
+if (d) console.log(`shop ${d.shop}, vault ${d.vault}, merchant ${d.merchant}, float account ${d.refunder}, agent account ${d.agentAccount}, deploy block ${d.deployBlock}`);

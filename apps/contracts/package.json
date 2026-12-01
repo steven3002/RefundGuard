@@ -10,7 +10,7 @@
     "window": "tsx --env-file=.env scripts/window.ts",
     "deploy:testnet": "hardhat ignition deploy ignition/modules/Counter.ts --network qorechainTestnet",
     "typecheck": "tsc --noEmit",
-    "deploy": "hardhat ignition deploy ignition/modules/RefundGuard.ts --network qorechainTestnet",
+    "deploy": "hardhat ignition deploy ignition/modules/RefundGuard.ts --network qorechainTestnet --deployment-id refundguard-v2",
     "check:precompiles": "tsx --env-file=.env scripts/checkPrecompiles.ts",
     "export:abi": "tsx scripts/exportAbi.ts"
   },

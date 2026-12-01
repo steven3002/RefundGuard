@@ -1,20 +1,24 @@
-import { buildRegisterPqcKeyMsg, fetchPqcStatus, isRegisteredPqcKey, signProofOfPossession } from "@qorechain/sdk";
+import { buildRegisterPqcKeyMsg, fetchPqcStatus, isRegisteredPqcKey, signProofOfPossession, type UnifiedAccount } from "@qorechain/sdk";
 
-import { accountSigner, agentAccountOf, readSecrets, type Network } from "../secretsFile.js";
+import { accountSigner, agentAccountOf, floatAccountOf, readSecrets, type Network } from "../secretsFile.js";
 
-/** Registers the agent account's ML-DSA-87 key with its proof of possession (once). */
-export async function register(net: Network): Promise<void> {
-  const account = await agentAccountOf(readSecrets());
+async function registerOne(label: string, account: UnifiedAccount, net: Network): Promise<void> {
   const status = await fetchPqcStatus({ rest: net.rest, address: account.cosmos });
   if (status.registered) {
-    const mine = isRegisteredPqcKey(status, account.pqc.publicKey);
-    if (mine === false) throw new Error("The agent account has a different ML-DSA-87 key registered.");
-    console.log(`The agent account ${account.cosmos} already has its ML-DSA-87 key registered.`);
+    if (isRegisteredPqcKey(status, account.pqc.publicKey) === false) throw new Error(`The ${label} has a different ML-DSA-87 key registered.`);
+    console.log(`The ${label} ${account.cosmos} already has its ML-DSA-87 key registered.`);
     return;
   }
   const proofOfPossession = signProofOfPossession({ chainId: net.chainId, account: account.cosmos, keypair: account.pqc });
   const msg = buildRegisterPqcKeyMsg(account.cosmos, { pqcKeypair: account.pqc, proofOfPossession });
-  const tx = await accountSigner(account, net, { classical: true }).signAndBroadcast([msg], "register agent key");
+  const tx = await accountSigner(account, net, { classical: true }).signAndBroadcast([msg], `register ${label} key`);
   if (tx.code !== 0) throw new Error(`The chain refused the registration (code ${tx.code}): ${tx.rawLog ?? ""}`);
-  console.log(`Registered the agent account's ML-DSA-87 key: ${tx.transactionHash}`);
+  console.log(`Registered the ${label}'s ML-DSA-87 key: ${tx.transactionHash}`);
+}
+
+/** Registers the ML-DSA-87 keys of the agent account and the refund float account, each with a proof of possession. */
+export async function register(net: Network): Promise<void> {
+  const secrets = readSecrets();
+  await registerOne("agent account", await agentAccountOf(secrets), net);
+  await registerOne("refund float account", await floatAccountOf(secrets), net);
 }
