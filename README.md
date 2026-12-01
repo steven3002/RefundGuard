@@ -136,6 +136,11 @@ QoreChain testnet (`qorechain-diana`, EVM chain id 9800), deployed on 1 Dec 2026
 
 - **Items:** #1 field notebook, 2 QOR (refunded instantly); #2 jacket, 8 QOR (needs the merchant's approval). Reserve: 8 QOR.
 - **The agent's rule** (on the float account): `RefundVault.refund(uint256)` only (`0x278ecde1`), 5 QOR per refund, 20 QOR per UTC day, `uqor` only. The link expires 31 Dec 2026 12:23 UTC. The agent's own window lists only the vault.
+- **Recorded runs** (test accounts signing from Node, not QoreX; the instant refunds are paid from the float account):
+  - an instant refund through the chat: `98AE15369366551780C0CA8A821A26889F4FD08C406F626782432A8C4D07C269`;
+  - the agent key used directly for 6 QOR, refused by the chain's per-refund cap: `BA6E557E669C5A7A448F5747642F7307901A9183A8E8E5A416196ACAE19A114D`;
+  - an 8 QOR refund escalated (`0x7b9193cc21e2201fb2b28bd8f471b93965cce38a3f39eb0671569400f9041c8e`) and paid from the reserve with the merchant's ML-DSA-87 approval (`0x3b1e5cbc5f0dc0349e9c26fc9a2d9d8ed5d491cfc72f47da76fffa2682ba7a79`);
+  - a signed pause (`0x9802b1d494119d2de3f2492d37a1764c11d7384f1f41a3f8dd46fad5b3a5d37a`) and resume (`0x4e1f68c32adcec689579eb898ec3ca34c9126697b44f0ba56111ba5f923e4037`).
 - **Deployment record:** `apps/contracts/ignition/deployments/refundguard-v2/`.
 - **Earlier deployment** (superseded on 1 Dec 2026, when a security review found that a key linked to the merchant's own account could send plain QOR anywhere; its link was revoked and its reserve withdrawn): `Shop` `0x8eb08f28c55E249dC5d3617C3fBa70B9a107974a`, `RefundVault` `0x210acD2745980c1Adb98Be3AaA38A08Ab29941AC`, record in `apps/contracts/ignition/deployments/chain-9800/`.
 
