@@ -32,3 +32,10 @@ Whatever the model says, the chain and the contracts cap the outcome. The agent 
 - An AI coding assistant wrote most of the code, tests and documentation from a human-approved design: description, flow, file map and decisions. It worked under a rule to verify every fact by running it or reading the source before relying on it.
 - Every contract rule and agent check has tests, and each check was broken on purpose to confirm a test catches it.
 - People chose the product, approved the architecture and every recommendation, and own the accounts, the deployment and the submission.
+
+## How the interface was made
+
+- **A mood board for the look.** The owner recreated a reference design from Dribbble images with an AI tool, as a mood board. It was used for style only: the type pairing, the palette, the grid and the button and tag shapes. No layout, copy, image or wordmark was taken from it, and the mood board itself is not part of this repository.
+- **The project's own research for everything else.** Before any code, a research pass wrote down who uses the app and what they need, the key visuals (the guardrail meter and the decision receipt), every screen and state, and the exact wording. An AI coding session then built the interface from that research in the mood board's style.
+- **Checked, not assumed.** Every colour pair was computed against WCAG 2.2 AA with a script; every number on the pages is read from the chain or a real API answer; every page was screenshotted at desktop and phone width and walked with the keyboard. Tests pin the refusal wording, the fixed replies a customer can see, the meter's "couldn't check" states and the production build (which leaves out the development-only preview of states).
+- **What it doesn't change.** The interface never shows the model's own words: a customer sees only the agent's fixed replies, and the page replaces anything else with the fixed "can't sort this out" reply. It names no AI provider or model.

@@ -8,6 +8,7 @@ import { createRoot } from "react-dom/client";
 import { WagmiProvider } from "wagmi";
 
 import { App } from "./app/App.js";
+import { ErrorBoundary } from "./app/ErrorPages.js";
 import { config } from "./wagmi.js";
 
 const queryClient = new QueryClient();
@@ -25,7 +26,9 @@ createRoot(container).render(
     <WagmiProvider config={config}>
       <QueryClientProvider client={queryClient}>
         <RainbowKitProvider theme={walletTheme}>
-          <App />
+          <ErrorBoundary>
+            <App />
+          </ErrorBoundary>
         </RainbowKitProvider>
       </QueryClientProvider>
     </WagmiProvider>

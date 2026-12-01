@@ -6,6 +6,7 @@ import { useAccount, useSwitchChain } from "wagmi";
 
 import { EVM_CHAIN_ID, VAULT_ADDRESS } from "../chain/generated/contracts.js";
 import { Notice } from "../ui/Notice.js";
+import { ErrorBoundary } from "./ErrorPages.js";
 import { isZeroAddress, pageSigns, pickShellNotice, shellNoticeText } from "../ui/pageNotice.js";
 import { WalletButton } from "../ui/WalletButton.js";
 
@@ -112,6 +113,16 @@ function ShellNotice() {
   );
 }
 
+/** A crash on one page shows the crash page inside the frame; moving to another page starts fresh. */
+function PageBoundary() {
+  const { pathname } = useLocation();
+  return (
+    <ErrorBoundary key={pathname}>
+      <Outlet />
+    </ErrorBoundary>
+  );
+}
+
 export function Layout() {
   return (
     <div className="flex min-h-screen flex-col pb-20 md:pb-0">
@@ -145,7 +156,7 @@ export function Layout() {
       </header>
       <ShellNotice />
       <main id="main" className="flex-1">
-        <Outlet />
+        <PageBoundary />
       </main>
       <Footer />
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-paper md:hidden">

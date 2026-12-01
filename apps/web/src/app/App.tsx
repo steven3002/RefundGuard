@@ -7,6 +7,7 @@ import { MerchantConsole } from "../features/console/MerchantConsole.js";
 import { Dashboard } from "../features/dashboard/Dashboard.js";
 import { ShopPage } from "../features/shop/ShopPage.js";
 import { Landing } from "../features/landing/Landing.js";
+import { NotFound } from "./ErrorPages.js";
 import { Layout } from "./Layout.js";
 
 // The states preview exists only in development; the production build leaves it out entirely.
@@ -36,7 +37,7 @@ export function App() {
           {/* Older links (README, video) keep working. */}
           <Route path="merchant" element={<Navigate to="/owner/approvals" replace />} />
           <Route path="dashboard" element={<Navigate to="/owner" replace />} />
-          <Route path="*" element={<p className="mx-auto max-w-page px-4 py-10 sm:px-8">Page not found.</p>} />
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </BrowserRouter>
