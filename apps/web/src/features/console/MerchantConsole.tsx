@@ -4,7 +4,7 @@ import { useState } from "react";
 import { formatEther } from "viem";
 import { useAccount, useReadContract } from "wagmi";
 
-import { MERCHANT_ADDRESS, SHOP_ADDRESS, VAULT_ADDRESS, shopAbi } from "../../chain/generated/contracts.js";
+import { MERCHANT_ADDRESS, SHOP_ADDRESS, VAULT_ADDRESS, shopAbi, vaultAbi } from "../../chain/generated/contracts.js";
 import { COSMOS_CHAIN_ID, explorerTx, fetchAgentStatus, postApi } from "../../chain/rest.js";
 import { AddressFull } from "../../ui/AddressFull.js";
 import { Notice } from "../../ui/Notice.js";
@@ -17,17 +17,29 @@ interface RelayAnswer {
   txHash?: string;
 }
 
+/**
+ * One open request. The amount and order the merchant signs for come from the vault and the shop on
+ * chain, never from the server's list; if the two disagree, or the order has less left than was asked,
+ * there is nothing to sign.
+ */
 function Request({ req, onDone }: { req: { id: number; orderId: number; amountWei: string; atUnix: number }; onDone: (r: RelayAnswer) => void }) {
   const { address } = useAccount();
-  const order = useReadContract({ address: SHOP_ADDRESS, abi: shopAbi, functionName: "order", args: [BigInt(req.orderId)] });
+  const onChain = useReadContract({ address: VAULT_ADDRESS, abi: vaultAbi, functionName: "requests", args: [BigInt(req.id)] });
   const [busy, setBusy] = useState(false);
+  const chainOrderId = onChain.data?.[0];
+  const chainAmount = onChain.data?.[1];
+  const order = useReadContract({ address: SHOP_ADDRESS, abi: shopAbi, functionName: "order", args: chainOrderId === undefined ? undefined : [chainOrderId], query: { enabled: chainOrderId !== undefined } });
   const payer = order.data?.payer;
+  const failed = onChain.error || order.error;
+  const mismatch = chainOrderId !== undefined && chainAmount !== undefined && (Number(chainOrderId) !== req.orderId || chainAmount !== BigInt(req.amountWei));
+  const stillOwed = !!order.data && chainAmount !== undefined && order.data.amount - order.data.refunded >= chainAmount;
+  const ready = !!address && !!payer && chainOrderId !== undefined && chainAmount !== undefined && !mismatch && stillOwed;
 
   async function approve() {
-    if (!address || !payer) return;
+    if (!ready || !address || !payer || chainOrderId === undefined || chainAmount === undefined) return;
     setBusy(true);
     try {
-      const text = refundApprovalText({ vault: VAULT_ADDRESS, orderId: req.orderId, amountWei: BigInt(req.amountWei), payer, nonce: randomNonce(), expiry: expiryIn(3600) });
+      const text = refundApprovalText({ vault: VAULT_ADDRESS, orderId: chainOrderId, amountWei: chainAmount, payer, nonce: randomNonce(), expiry: expiryIn(3600) });
       const signed = await signText({ chainId: COSMOS_CHAIN_ID, signer: address, text });
       onDone(await postApi<RelayAnswer>("/api/approve", { text, signature: signed.raw }));
     } catch (err) {
@@ -40,11 +52,21 @@ function Request({ req, onDone }: { req: { id: number; orderId: number; amountWe
   return (
     <tr>
       <td>#{req.id}</td>
-      <td>#{req.orderId}</td>
-      <td>{formatEther(BigInt(req.amountWei))} QOR</td>
+      <td>#{chainOrderId === undefined ? req.orderId : chainOrderId.toString()}</td>
+      <td>{chainAmount === undefined ? "…" : `${formatEther(chainAmount)} QOR`}</td>
       <td>{payer ? <AddressFull address={payer} /> : "…"}</td>
       <td>{new Date(req.atUnix * 1000).toISOString().slice(0, 16).replace("T", " ")}</td>
-      <td><button onClick={approve} disabled={busy || !payer}>{busy ? "Sign in QoreX…" : "Approve and sign"}</button></td>
+      <td>
+        {failed ? (
+          "Could not read this request from the chain."
+        ) : mismatch ? (
+          "The server's list does not match the chain. Reload."
+        ) : order.data && !stillOwed ? (
+          "Nothing left to refund on this order."
+        ) : (
+          <button onClick={approve} disabled={busy || !ready}>{busy ? "Sign in QoreX…" : "Approve and sign"}</button>
+        )}
+      </td>
     </tr>
   );
 }

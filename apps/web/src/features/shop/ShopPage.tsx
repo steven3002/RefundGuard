@@ -13,7 +13,7 @@ const ITEMS = [
 
 function Item({ id, name, blurb }: (typeof ITEMS)[number]) {
   const { isConnected } = useAccount();
-  const { data } = useReadContract({ address: SHOP_ADDRESS, abi: shopAbi, functionName: "items", args: [id] });
+  const { data, error } = useReadContract({ address: SHOP_ADDRESS, abi: shopAbi, functionName: "items", args: [id] });
   const buy = useWriteContract();
   const receipt = useWaitForTransactionReceipt({ hash: buy.data });
   const [price, active] = data ?? [0n, false];
@@ -21,9 +21,9 @@ function Item({ id, name, blurb }: (typeof ITEMS)[number]) {
     <article className="card">
       <h3>{name}</h3>
       <p>{blurb}</p>
-      <p className="price">{active ? `${formatEther(price)} QOR` : "Not for sale"}</p>
+      <p className="price">{error ? "Could not read the price" : !data ? "…" : active ? `${formatEther(price)} QOR` : "Not for sale"}</p>
       <button
-        disabled={!isConnected || !active || buy.isPending}
+        disabled={!isConnected || !data || !active || buy.isPending}
         onClick={() => buy.writeContract({ address: SHOP_ADDRESS, abi: shopAbi, functionName: "buy", args: [id], value: price })}
       >
         {buy.isPending ? "Confirm in QoreX…" : "Buy"}
