@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { signText } from "bowline";
 import { Copy, LoaderCircle, PenLine, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useAccount, useReadContract } from "wagmi";
 
 import { MERCHANT_ADDRESS, SHOP_ADDRESS, VAULT_ADDRESS, shopAbi, vaultAbi } from "../../chain/generated/contracts.js";
@@ -205,8 +206,13 @@ export function MerchantConsole() {
   const { address } = useAccount();
   const client = useQueryClient();
   const { openRequests, reserveWei, loading, failed } = useRuleAndRequests();
-  const [selected, setSelected] = useState<number | null>(null);
+  const [params, setParams] = useSearchParams();
+  const requestParam = params.get("request");
+  const selected = requestParam !== null && /^\d{1,9}$/.test(requestParam) ? Number(requestParam) : null;
+  const setSelected = (id: number | null) => setParams(id === null ? {} : { request: String(id) }, { replace: true });
   const current = openRequests?.find((r) => r.id === selected) ?? null;
+  const badRequest = requestParam !== null && selected === null;
+  const goneRequest = selected !== null && !!openRequests && !current;
   const done = () => {
     void client.invalidateQueries({ queryKey: ["agent-status"] });
     void client.invalidateQueries({ queryKey: ["chain-facts"] });
@@ -225,6 +231,8 @@ export function MerchantConsole() {
         Approvals are texts you sign in QoreX with your ML-DSA-87 key. The vault checks your signature on chain before it pays from the reserve.
         {!address && " Connect the shop owner's QoreX account to sign."}
       </p>
+      {badRequest && <Notice kind="warn">This link names a request that isn't a whole number. Choose a request from the list.</Notice>}
+      {goneRequest && <Notice kind="info">Request #{selected} isn't waiting any more: it may already be paid, or it doesn't exist. Check the record.</Notice>}
       <div className="mt-8 grid gap-6 lg:grid-cols-[20rem_1fr]">
         <section aria-labelledby="waiting-list" className={current ? "hidden lg:block" : ""}>
           <h2 id="waiting-list" className="label font-bold">

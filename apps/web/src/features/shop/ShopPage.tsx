@@ -10,6 +10,7 @@ import { useRuleAndRequests } from "../../chain/useRecord.js";
 import { TxLink } from "../../ui/DecisionReceipt.js";
 import { qorFromUqor, qorFromWei, utcDateTime } from "../../ui/format.js";
 import { Notice } from "../../ui/Notice.js";
+import { Unreachable } from "../../ui/States.js";
 import { refusalMessage } from "../../ui/refusals.js";
 import { StatusChip } from "../../ui/StatusChip.js";
 
@@ -23,7 +24,7 @@ const FAUCET_URL = "https://docs.qorechain.io/dashboard/faucet";
 function Item({ id, name, blurb, icon: Icon, index }: (typeof ITEMS)[number] & { index: number }) {
   const { isConnected } = useAccount();
   const { openConnectModal } = useConnectModal();
-  const { data, error, isPending } = useReadContract({ address: SHOP_ADDRESS, abi: shopAbi, functionName: "items", args: [id] });
+  const { data, error, isPending, refetch } = useReadContract({ address: SHOP_ADDRESS, abi: shopAbi, functionName: "items", args: [id] });
   const buy = useWriteContract();
   const receipt = useWaitForTransactionReceipt({ hash: buy.data });
   const [price, active] = data ?? [0n, false];
@@ -37,7 +38,13 @@ function Item({ id, name, blurb, icon: Icon, index }: (typeof ITEMS)[number] & {
       <h2 className="display mt-6 text-3xl sm:text-4xl">{name}</h2>
       <p className="mt-2 text-sm">{blurb}</p>
       <p className="display mt-6 text-5xl">{error ? "–" : isPending ? "…" : active ? priceText : "–"}</p>
-      <p className="mt-1 text-sm text-muted">{error ? "The price couldn't be read from the chain." : !isPending && !active ? "Not for sale right now." : "Paid in testnet QOR."}</p>
+      {error ? (
+        <div className="mt-3">
+          <Unreachable what="testnet" compact onRetry={() => void refetch()} />
+        </div>
+      ) : (
+        <p className="mt-1 text-sm text-muted">{!isPending && !active ? "Not for sale right now." : "Paid in testnet QOR."}</p>
+      )}
       <div className="mt-6">
         {!isConnected ? (
           <button type="button" className="btn-primary w-full sm:w-auto" onClick={openConnectModal} disabled={!data || !active}>
@@ -96,7 +103,7 @@ function MyOrders() {
     query: { refetchInterval: 8000 },
   });
   if (!address) return <p className="text-muted">Connect QoreX to see your orders.</p>;
-  if (ids.isError) return <Notice kind="warn">Your orders couldn't be read from the chain right now. They're still there; try again in a moment.</Notice>;
+  if (ids.isError) return <Unreachable what="testnet" onRetry={() => void ids.refetch()} />;
   if (ids.isPending) return <p className="text-muted">Reading your orders from QoreChain…</p>;
   if (!ids.data?.length) return <p>You have no orders yet. Buy the notebook to try an instant refund.</p>;
   return (

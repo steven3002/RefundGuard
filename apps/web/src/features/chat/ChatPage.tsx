@@ -11,6 +11,7 @@ import { DecisionReceipt } from "../../ui/DecisionReceipt.js";
 import { qorFromUqor, qorFromWei, shortAddress, utcTime } from "../../ui/format.js";
 import { CompactMeter } from "../../ui/GuardrailMeter.js";
 import { Notice } from "../../ui/Notice.js";
+import { Unreachable } from "../../ui/States.js";
 import { chatReceipt } from "../../ui/receiptModel.js";
 import { useSession } from "../session/useSession.js";
 
@@ -48,6 +49,9 @@ export function ChatPage() {
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure>(null);
   const orders = useMyOrders(address);
+  const orderParam = params.get("order");
+  const badOrderParam = orderParam !== null && !/^\d{1,12}$/.test(orderParam);
+  const unknownOrder = orderParam !== null && !badOrderParam && orders.loaded && !orders.all.some((x) => x.id === BigInt(orderParam));
   const turns = lines.filter((l) => l.from === "you").length;
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -160,6 +164,8 @@ export function ChatPage() {
   return (
     <Shell>
       {header}
+      {badOrderParam && <Notice kind="warn">This link names an order that isn't a whole number, so no order was chosen. Pick one of your orders below.</Notice>}
+      {unknownOrder && <Notice kind="warn">Order #{orderParam} isn't one of your orders, so the assistant can't refund it to this account.</Notice>}
       <div className="mt-6 rounded-card bg-panel p-5 text-sm">
         <p className="flex items-center gap-2 font-semibold">
           <Bot aria-hidden="true" className="h-4 w-4" />
@@ -200,18 +206,23 @@ export function ChatPage() {
       </div>
 
       {failure && (
-        <Notice
-          kind="warn"
-          alert
-          action={
-            <button type="button" className="btn-secondary" onClick={retry}>
-              <RotateCw aria-hidden="true" className="h-4 w-4" />
-              Try again
-            </button>
-          }
-        >
-          {failure.kind === "network" ? "Your message didn't reach the assistant. Nothing was paid." : "The assistant isn't reachable right now. Nothing was paid, and your message is kept."}
-        </Notice>
+        <div className="mt-4" role="alert">
+          {failure.kind === "network" ? (
+            <Notice
+              kind="warn"
+              action={
+                <button type="button" className="btn-secondary" onClick={retry}>
+                  <RotateCw aria-hidden="true" className="h-4 w-4" />
+                  Try again
+                </button>
+              }
+            >
+              Your message didn't reach the assistant. Nothing was paid.
+            </Notice>
+          ) : (
+            <Unreachable what="assistant" onRetry={retry} />
+          )}
+        </div>
       )}
 
       <div className="sticky bottom-16 z-10 mt-6 bg-paper pb-2 pt-3 md:bottom-0">
