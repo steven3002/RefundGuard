@@ -1,7 +1,8 @@
-import { agentStatus, loadConfig } from "@refundguard/agent";
+import { agentStatus, loadConfig, routeAllowed } from "@refundguard/agent";
 
 export default {
   async fetch() {
+    if (!routeAllowed()) return Response.json({ ok: false, reply: "Too many requests. Please try again in a minute." }, { status: 429 });
     try {
       return Response.json({ ok: true, ...(await agentStatus(loadConfig())) });
     } catch (err) {

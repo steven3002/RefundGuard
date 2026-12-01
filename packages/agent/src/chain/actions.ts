@@ -6,6 +6,7 @@ import { createWalletClient, encodeFunctionData, http, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
 import type { AgentConfig } from "../config.js";
+import { assertDeployment } from "./deployment.js";
 import { VAULT_ABI, chainOf, publicClientOf, WEI_PER_UQOR } from "./orders.js";
 
 /** The agent account's window: the vault only, 300 transactions of up to 0.12 QOR in fees, renewed early. */
@@ -24,6 +25,17 @@ function agentAccount(config: AgentConfig): Promise<UnifiedAccount> {
     accounts.set(config.agentMnemonic, a);
   }
   return a;
+}
+
+/** The agent account's two address forms, derived once per instance. */
+export async function agentAddresses(config: AgentConfig): Promise<{ evm: string; cosmos: string }> {
+  const a = await agentAccount(config);
+  return { evm: a.evm, cosmos: a.cosmos };
+}
+
+/** Checks once per instance that the settings describe the deployed contracts (see {@link assertDeployment}). */
+export async function ensureDeployment(config: AgentConfig): Promise<void> {
+  await assertDeployment(config, { client: publicClientOf(config), agentEvm: (await agentAddresses(config)).evm });
 }
 
 export function agentKey(config: AgentConfig): AuthenticatorWallet & { publicKey: Uint8Array } {
