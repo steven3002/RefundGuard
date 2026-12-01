@@ -5,7 +5,8 @@ import { MAX_REQUESTS_LISTED, pickLink, readOpenRequests, ruleAllowsVault } from
 import { spentTodayUqor } from "../src/chain/spent.js";
 import { messageNamesOrder } from "../src/checks/refundChecks.js";
 import { loadConfig } from "../src/config.js";
-import { SlidingLimiter, serialized } from "../src/limits.js";
+import { SlidingLimiter, resetLimits, routeAllowedFor, serialized } from "../src/limits.js";
+import { describeError } from "../src/logging.js";
 import { SessionError, SessionUnavailable, assertSignedShape, checkSession } from "../src/session.js";
 
 const VAULT = "0x807165abbEE7fcE9689a238A60f78aC237607488";
@@ -185,5 +186,32 @@ describe("sessions that cannot be trusted or checked", () => {
     const unreachable = Object.assign(new Error("request failed"), { code: "NETWORK_UNAVAILABLE" });
     await expect(checkSession(config, { text, signature: sig }, { nowUnix: 1_900_000_000, verify: async () => { throw unreachable; } })).rejects.toBeInstanceOf(SessionUnavailable);
     await expect(checkSession(config, { text, signature: sig }, { nowUnix: 1_900_000_000, verify: async () => { throw new Error("the classical signature does not verify"); } })).rejects.toBeInstanceOf(SessionError);
+  });
+});
+
+describe("what reaches the logs", () => {
+  it("never includes a URL, a key-sized hex string or a long word run from the error", () => {
+    const seed = "ab".repeat(32);
+    const err = new Error(`HTTP request failed. URL: https://rpc.example/v1/SECRETKEY123 Request body: {"method":"eth_call"} seed ${seed} 0x${seed} ${"word ".repeat(30)}`);
+    const out = describeError(err);
+    expect(out).not.toMatch(/SECRETKEY123|rpc\.example|https?:/);
+    expect(out).not.toContain(seed);
+    expect(out.length).toBeLessThanOrEqual(300);
+    expect(out.startsWith("Error: HTTP request failed")).toBe(true);
+    expect(describeError("not an error")).toBe("unknown");
+    expect(describeError(new Error("long ".repeat(500))).length).toBe(300);
+  });
+});
+
+describe("the routes' allowance", () => {
+  it("is per source, so one caller cannot use up another's, with a ceiling for everyone together", () => {
+    resetLimits();
+    const first = Array.from({ length: 31 }, () => routeAllowedFor("1.1.1.1"));
+    expect(first.filter(Boolean)).toHaveLength(30);
+    expect(routeAllowedFor("2.2.2.2")).toBe(true);
+    resetLimits();
+    let allowed = 0;
+    for (let i = 0; i < 700; i++) if (routeAllowedFor(`10.0.${Math.floor(i / 200)}.${i % 200}`)) allowed++;
+    expect(allowed).toBe(600);
   });
 });

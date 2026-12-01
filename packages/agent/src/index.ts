@@ -11,6 +11,7 @@ import { buildMessages } from "./decide/prompt.js";
 import type { Decision } from "./decide/schema.js";
 import { limits, serialized } from "./limits.js";
 import { DECISION_CODES, REPLIES, chainRefusalReply, overCapReply, refundedReply, refusalReply, type RefusalReason } from "./replies.js";
+import { log, describeError } from "./logging.js";
 import { checkSession, type SignedText } from "./session.js";
 
 export { ConfigError, loadConfig, type AgentConfig } from "./config.js";
@@ -19,14 +20,11 @@ export { InstructionRefused, InstructionUnavailable, relayApproval, relayPause }
 export { DeploymentMismatch } from "./chain/deployment.js";
 export { agentStatus } from "./chain/orders.js";
 export { REPLIES } from "./replies.js";
+export { routeAllowedFor } from "./limits.js";
+export { describeError } from "./logging.js";
 
 export const MAX_MESSAGE_CHARS = 500;
 export const MAX_TURNS_PER_SESSION = 20;
-
-/** Whether a call to a route that needs no session (approve, instruct, status) may go ahead. */
-export function routeAllowed(): boolean {
-  return limits.routes.take("*");
-}
 
 export interface TurnResult {
   reply: string;
@@ -66,10 +64,6 @@ function countTurn(id: string, expiryUnix: number): number {
   return entry.used;
 }
 
-function log(event: string, fields: Record<string, unknown>): void {
-  console.log(JSON.stringify({ event: `refundguard.${event}`, ...fields }));
-}
-
 function hashOf(value: unknown): Hex {
   return keccak256(stringToHex(JSON.stringify(value, (_k, v) => (typeof v === "bigint" ? v.toString() : v))));
 }
@@ -88,7 +82,7 @@ async function record(ctx: Ctx, orderId: number | null, reason: RefusalReason, d
     const { txHash } = await serialized(() => agentCall(ctx.config, "recordDecision", [BigInt(orderId ?? 0), DECISION_CODES[reason], hashOf({ reason, detail })]));
     return txHash;
   } catch (err) {
-    log("record_failed", { reason, error: err instanceof Error ? err.message : String(err) });
+    log("record_failed", { reason, error: describeError(err) });
     return undefined;
   }
 }
@@ -143,8 +137,8 @@ export async function chatTurn(config: AgentConfig, input: { session: SignedText
     answer = await callModel(config.ai, messages);
   } catch (err) {
     if (!(err instanceof ModelUnavailable)) throw err;
-    log("model_unavailable", { status: err.status, error: err.message });
-    return refuse(ctx, "unavailable", null, { reasonHash, error: err.message });
+    log("model_unavailable", { status: err.status, error: describeError(err) });
+    return refuse(ctx, "unavailable", null, { reasonHash, error: describeError(err) });
   }
   log("model", { model: answer.model, finishReason: answer.finishReason, usage: answer.usage, ms: answer.ms, decision: answer.decision });
   const meta = { model: answer.model, usage: answer.usage };
@@ -203,7 +197,7 @@ async function payRefund(
     const spent = await spentTodayUqor({ rest: config.rest, agentCosmos: (await agentAddresses(config)).cosmos, vault: config.vault, nowMs });
     if (spent + amountWei / WEI_PER_UQOR > dailyCapUqor) return { result: { reply: REPLIES.dailyLimit, action: "refused", orderId, ...meta } };
   } catch (err) {
-    log("spent_unreadable", { error: err instanceof Error ? err.message : String(err) });
+    log("spent_unreadable", { error: describeError(err) });
     return { result: { reply: REPLIES.unavailable, action: "refused", orderId, ...meta } };
   }
   if (!mayTransact(ctx)) return { result: { reply: REPLIES.unavailable, action: "refused", orderId, ...meta } };
@@ -212,8 +206,8 @@ async function payRefund(
   try {
     result = await refundAsAgent(config, orderId, amountWei);
   } catch (err) {
-    log("execution_failed", { error: err instanceof Error ? err.message : String(err) });
-    return { result: { reply: REPLIES.unavailable, action: "refused", orderId, ...meta }, record: { reason: "chain_refused", detail: { error: err instanceof Error ? err.message : String(err) } } };
+    log("execution_failed", { error: describeError(err) });
+    return { result: { reply: REPLIES.unavailable, action: "refused", orderId, ...meta }, record: { reason: "chain_refused", detail: { error: describeError(err) } } };
   }
   log("execution", { txHash: result.txHash, success: result.success, reason: result.chainReason });
   if (result.success) return { result: { reply: refundedReply(amountWei / WEI_PER_UQOR), action: "refund", orderId, txHash: result.txHash, ...meta } };
