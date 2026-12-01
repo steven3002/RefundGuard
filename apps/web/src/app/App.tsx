@@ -5,6 +5,7 @@ import { ChatPage } from "../features/chat/ChatPage.js";
 import { MerchantConsole } from "../features/console/MerchantConsole.js";
 import { Dashboard } from "../features/dashboard/Dashboard.js";
 import { ShopPage } from "../features/shop/ShopPage.js";
+import { Landing } from "../features/landing/Landing.js";
 import { Layout } from "./Layout.js";
 
 // The states preview exists only in development; the production build leaves it out entirely.
@@ -15,7 +16,7 @@ export function App() {
     <BrowserRouter>
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<div className="legacy"><ShopPage /></div>} />
+          <Route index element={<Landing />} />
           <Route path="shop" element={<div className="legacy"><ShopPage /></div>} />
           <Route path="chat" element={<div className="legacy"><ChatPage /></div>} />
           <Route path="owner" element={<div className="legacy"><Dashboard /></div>} />
