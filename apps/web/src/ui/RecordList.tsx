@@ -59,7 +59,7 @@ export function RecordList({
               {e.hash ? <TxLink tx={{ hash: e.hash, label: "tx" }} /> : <span className="text-muted">request open</span>}
             </span>
           </div>
-          {receipts && <DecisionReceipt receipt={recordReceipt(e, ctx)} />}
+          {receipts && <DecisionReceipt receipt={recordReceipt(e, ctx)} stepsOnly />}
         </li>
       ))}
     </ul>

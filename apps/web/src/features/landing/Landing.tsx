@@ -311,7 +311,19 @@ function Flow({ perTx, daily }: { perTx?: bigint; daily?: bigint }) {
   );
 }
 
-export function RecordBody({ record, now, limit, receipts = false }: { record: ReturnType<typeof useRecord>; now: number; limit?: number; receipts?: boolean }) {
+export function RecordBody({
+  record,
+  now,
+  limit,
+  receipts = false,
+  empty = "No activity yet. Refunds, refusals and requests will appear here as they happen on chain.",
+}: {
+  record: ReturnType<typeof useRecord>;
+  now: number;
+  limit?: number;
+  receipts?: boolean;
+  empty?: string;
+}) {
   const shown = limit ? record.entries.slice(0, limit) : record.entries;
   const partial = [record.missing.executions && "the agent's transactions", record.missing.events && "the vault's recorded decisions", record.missing.requests && "the open requests"].filter(
     Boolean,
@@ -329,7 +341,7 @@ export function RecordBody({ record, now, limit, receipts = false }: { record: R
       {record.loading && shown.length === 0 ? (
         <p className="text-sm text-muted">Reading the record from QoreChain…</p>
       ) : shown.length === 0 ? (
-        partial.length === 0 && <p className="text-sm">No activity yet. Refunds, refusals and requests will appear here as they happen on chain.</p>
+        partial.length === 0 && <p className="text-sm">{empty}</p>
       ) : (
         <RecordList entries={shown} now={now} receipts={receipts} ctx={{ perTxUqor: record.perTxUqor, dailyUqor: record.dailyUqor }} />
       )}

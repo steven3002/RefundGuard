@@ -5,7 +5,7 @@ import { Link } from "react-router-dom";
 import { todayCounts } from "../chain/activity.js";
 import { useChainFacts } from "../chain/direct.js";
 import { VAULT_ADDRESS } from "../chain/generated/contracts.js";
-import { useAgentStatus, useEventTimes, useExecutions, useVaultEvents } from "../chain/live.js";
+import { lastFailed, useAgentStatus, useEventTimes, useExecutions, useVaultEvents } from "../chain/live.js";
 import { explorerTx } from "../chain/rest.js";
 import { age, qorFromUqor, qorNumber, untilUtcMidnight, utcTime } from "./format.js";
 import { type MeterNumbers, type MeterState, NEARLY_USED, meterState, segmentLayout } from "./meterModel.js";
@@ -26,24 +26,24 @@ export function useMeter() {
   const executions = useExecutions();
   const events = useVaultEvents();
   const times = useEventTimes(events.data?.decisions.map((d) => d.hash) ?? []);
-  const fallback = useChainFacts(status.isError);
+  const fallback = useChainFacts(lastFailed(status));
   const now = useNow(1000);
   const counts = todayCounts({ events: events.data, times: times.data, nowMs: now });
   const state = meterState({
     deployed: !isZeroAddress(VAULT_ADDRESS),
     status: status.data,
     fallback: status.data ? undefined : fallback.data,
-    statusPending: status.isPending || (status.isError && fallback.isPending),
-    statusError: status.isError,
-    executions: executions.isError ? undefined : executions.data,
-    refusedByCode: events.isError || times.isError ? null : counts.refusedByCode,
+    statusPending: status.isPending || (lastFailed(status) && fallback.isPending),
+    statusError: lastFailed(status),
+    executions: lastFailed(executions) ? undefined : executions.data,
+    refusedByCode: lastFailed(events) || lastFailed(times) ? null : counts.refusedByCode,
     nowMs: now,
   });
   const retry = () => {
     void status.refetch();
     void executions.refetch();
     void events.refetch();
-    if (status.isError) void fallback.refetch();
+    if (lastFailed(status)) void fallback.refetch();
   };
   return { state, updatedAt: (status.data ? status.dataUpdatedAt : fallback.dataUpdatedAt) || null, now, retry };
 }
@@ -241,11 +241,9 @@ function Ready({ m, now, onRetry, ownerView }: { m: MeterNumbers; now: number; o
                   Waiting for the owner: {m.waiting.count} {m.waiting.count === 1 ? "refund" : "refunds"}, {qorFromUqor(m.waiting.uqor)}.
                 </span>{" "}
                 Paid from the {qorFromUqor(m.reserveUqor)} reserve if signed; it doesn't use today's limit.{" "}
-                {ownerView && (
-                  <Link className="link" to="/owner/approvals">
-                    Review
-                  </Link>
-                )}
+                <Link className="link" to="/owner/approvals">
+                  {ownerView ? "Review" : "See the requests"}
+                </Link>
               </>
             )}
           </span>

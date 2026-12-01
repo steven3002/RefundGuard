@@ -19,6 +19,14 @@ export function useAgentStatus() {
   return useQuery({ queryKey: ["agent-status"], queryFn: fetchAgentStatus, refetchInterval: 10_000, retry: 1 });
 }
 
+/**
+ * Whether a query's last outcome was a failure. `isError` turns off while a failed query is being tried
+ * again, which would make "couldn't read" notices flicker away and back.
+ */
+export function lastFailed(q: { errorUpdatedAt: number; dataUpdatedAt: number; isError: boolean }): boolean {
+  return q.isError || q.errorUpdatedAt > q.dataUpdatedAt;
+}
+
 export function useExecutions() {
   return useQuery({
     queryKey: ["executions", VAULT_ADDRESS],
