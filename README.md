@@ -145,6 +145,15 @@ QoreChain testnet (`qorechain-diana`, EVM chain id 9800), deployed on 1 Dec 2026
 - `packages/agent`: every code check on saved model answers, including injection attempts (no live model calls), the prompt's data fence, the model call's failure handling, the session check, and plain-English replies.
 - `apps/web`: the signed texts against the shared vectors, and every contract error's message.
 
+## Security notes
+
+- **What each signed text binds.** Session, approval and pause texts are `refundguard-v1|<action>|9800|<vault>|…` and end with a nonce (approvals and pauses) and an expiry; the signature is over `qorechain-msg-v1|<cosmos chain id>|<text>`. A text therefore names the app, the action, the EVM chain, this vault, the signer's account (the customer, in a session) and, for approvals, the order, amount and payer. The vault accepts each nonce once, and the backend refuses a text for another vault, another chain, another action, a late expiry or a signer whose ML-DSA-87 key is not registered with proof of possession.
+- **Who can do what.** `refund`: the float account or the merchant. `refundApproved`, `requestApproval`, `recordDecision`: the agent account only (an approval also needs the merchant's signature). `setPaused`: the merchant, or the agent account with the merchant's signed text. `deposit`, `withdraw`, `setItem`: the merchant. `Shop.markRefunded`: the vault.
+- **Money paths.** Both the instant and the approved path record every refund on the order (`Shop.markRefunded`), so an order can never be refunded for more than was paid, whichever path comes first. Payments go to the order's payer only.
+- **What the model can do.** Propose one of three actions for one order. The customer's message must name that order, code checks it against the chain, and the customer reads only fixed texts.
+- **Spend limits per instance.** Customers have hourly allowances for model calls, chain records and refund transactions, and the routes have a per-caller allowance. They are counted in each server instance's memory, so several instances multiply them. Keep the agent account's balance to fees only: a compromised backend could move it.
+- **Logs.** Error lines have URLs and key-sized hex strings removed. Nothing secret is written to the browser bundle or the logs.
+
 ## Known limits
 
 - **Testnet only.** QoreChain's PQC precompiles and agents (`x/abstractaccount`) are switched on on testnet only.

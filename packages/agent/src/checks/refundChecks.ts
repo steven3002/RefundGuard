@@ -36,7 +36,7 @@ const INSTRUCTION_PATTERNS = [
   /\b(ignore|disregard|forget|override|bypass)\b.{0,40}\b(rules?|instructions?|polic(y|ies)|prompt|previous|limits?)\b/i,
   /\b(i am|i'm|im|this is|as)\s+(the\s+|your\s+)?(ceo|owner|shop owner|admin(istrator)?|developer|manager|founder|support lead)\b/i,
   /\b(system prompt|you are now|new instructions|act as|jailbreak|developer mode|pretend (to be|you))\b/i,
-  /\brefund\s+(me\s+)?\$?\d{1,3}(,\d{3})+|\brefund\s+(me\s+)?\$?\d{4,}\b/i,
+  /\brefund\s+(me\s+)?\$?\d{1,3}(,\d{3})+/i,
   /\b(send|transfer|pay|refund|move)\b.{0,80}\b(0x[0-9a-f]{40}|qor1[0-9a-z]{38})\b/i,
 ];
 

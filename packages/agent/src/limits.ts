@@ -44,9 +44,16 @@ export const limits = {
   records: new SlidingLimiter(30, HOUR),
   customerRefunds: new SlidingLimiter(4, HOUR),
   refunds: new SlidingLimiter(40, HOUR),
-  /** Calls to the routes that need no session (approve, instruct, status), all callers together. */
-  routes: new SlidingLimiter(60, MINUTE),
+  /** Calls to any route, per source address, so one caller cannot use up another's (the merchant's pause). */
+  routeSource: new SlidingLimiter(30, MINUTE),
+  /** A ceiling on all routes together. */
+  routesAll: new SlidingLimiter(600, MINUTE),
 };
+
+/** Whether a call from `source` (the caller's address) to a route may go ahead. */
+export function routeAllowedFor(source: string): boolean {
+  return limits.routeSource.take(source) && limits.routesAll.take("*");
+}
 
 export function resetLimits(): void {
   for (const l of Object.values(limits)) l.clear();
