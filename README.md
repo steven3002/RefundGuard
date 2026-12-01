@@ -163,6 +163,15 @@ QoreChain testnet (`qorechain-diana`, EVM chain id 9800), deployed on 1 Dec 2026
 - **The AI key's credit** pays for model calls; without it every turn gets the fixed "try again later" reply and nothing moves.
 - **Full refunds only;** the turn limit (20 per session) is counted per server instance.
 
+## Design and credits
+
+- **Fonts**, self-hosted through [Fontsource](https://fontsource.org) 5.3.0 (latin subsets only): [Anton](https://github.com/googlefonts/AntonFont) for headlines, [Space Mono](https://github.com/googlefonts/spacemono) for figures, labels, addresses and transaction hashes, and [Inter](https://github.com/rsms/inter) for reading text and the chat. All three are under the SIL Open Font License 1.1.
+- **Icons**: [Lucide](https://lucide.dev) (`lucide-react` 1.85.0, ISC).
+- **Styling**: [Tailwind CSS](https://tailwindcss.com) 3.4.19 with PostCSS and Autoprefixer (all MIT). Version 3 because version 4 needs Safari 16.4, and the QoreX app supports iOS from 15.1.
+- Visual style inspired by designs on Dribbble.
+
+Every text and control colour pair meets WCAG 2.2 AA contrast. Status always comes with an icon and words, never colour alone, and the one lavender colour means only "the limit held".
+
 ## Credits
 
 - [`create-qorechain-dapp`](https://www.npmjs.com/package/create-qorechain-dapp) 0.14.0 hardhat and viem-wagmi templates, [`@qorechain/sdk`](https://www.npmjs.com/package/@qorechain/sdk), `@qorechain/evm`, `@qorechain/qoresign` and `@qorechain/qorex-rainbowkit` (Apache-2.0).
