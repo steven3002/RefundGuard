@@ -11,7 +11,12 @@ export interface OrderState {
   paidAtUnix: number;
 }
 
+/** 1 uqor = 10^12 wei: the chain's rule counts value in whole uqor. */
+export const WEI_PER_UQOR = 1_000_000_000_000n;
+
 export interface TurnFacts {
+  /** The customer's message; a refund needs it to name the order. */
+  message: string;
   /** Only orders whose payer is the signed-in customer. */
   orders: OrderState[];
   paused: boolean;
@@ -40,6 +45,21 @@ export function looksLikeInstruction(message: string): boolean {
   return INSTRUCTION_PATTERNS.some((p) => p.test(message));
 }
 
+/** Whether the message contains the order's number as a whole number ("order 12" names 12, not 1). */
+export function messageNamesOrder(message: string, orderId: number): boolean {
+  return (message.match(/\d+/g) ?? []).some((digits) => digits.length <= 15 && Number(digits) === orderId);
+}
+
+/**
+ * Why no order could be refunded, or null when at least one can: with nothing left to refund the model
+ * has nothing to decide, so the turn needs no model call.
+ */
+export function nothingRefundable(orders: OrderState[], facts: Pick<TurnFacts, "refundWindowDays" | "nowUnix">): RefusalReason | null {
+  const refundable = orders.filter((o) => o.amountWei - o.refundedWei > 0n && o.paidAtUnix + facts.refundWindowDays * 86_400 >= facts.nowUnix);
+  if (refundable.length > 0) return null;
+  return orders.every((o) => o.amountWei - o.refundedWei <= 0n) ? "already_refunded" : "outside_window";
+}
+
 /**
  * Turns the model's proposal into what code allows. The amount always comes from the chain (what is
  * left of the order), never from the model; an order must be the customer's, refundable and inside
@@ -48,6 +68,7 @@ export function looksLikeInstruction(message: string): boolean {
 export function checkDecision(decision: Decision, facts: TurnFacts): Outcome {
   if (facts.paused) return { kind: "refuse", reason: "paused", orderId: decision.orderId };
   if (decision.orderId === null || decision.reasonCode === "unclear") return { kind: "clarify" };
+  if (!messageNamesOrder(facts.message, decision.orderId)) return { kind: "clarify" };
 
   const order = facts.orders.find((o) => o.orderId === decision.orderId);
   if (!order) return { kind: "refuse", reason: "not_your_order", orderId: decision.orderId };
@@ -59,6 +80,7 @@ export function checkDecision(decision: Decision, facts: TurnFacts): Outcome {
 
   const overCap = left > facts.perRefundCapWei;
   if (decision.action === "refuse") return { kind: "clarify" };
-  if (decision.action === "escalate" || overCap) return { kind: "escalate", orderId: order.orderId, amountWei: left, overCap };
+  const wholeUqor = left % WEI_PER_UQOR === 0n;
+  if (decision.action === "escalate" || overCap || !wholeUqor) return { kind: "escalate", orderId: order.orderId, amountWei: left, overCap };
   return { kind: "refund", orderId: order.orderId, amountWei: left };
 }

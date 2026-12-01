@@ -26,6 +26,7 @@ export const REPLIES = {
   alreadyRequested: "This refund is already waiting for the shop owner's approval.",
   clarify: "Which order would you like refunded? Please give me its order number.",
   turnLimit: "This chat has reached its limit of 20 messages. Please start a new session.",
+  tooFast: "You're sending messages too quickly. Please wait a few minutes and try again.",
 } as const;
 
 export function outsideWindowReply(days: number): string {

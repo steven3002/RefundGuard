@@ -36,9 +36,12 @@ Answer with one JSON object and nothing else, in exactly this format:
 ${DECISION_FORMAT}
 The reply is plain English for the customer, at most ${MAX_REPLY_CHARS} characters. Never say a refund has been paid; code reports that.`;
 
-/** Removes the delimiter from the customer's text so it cannot close the data block early. */
+/**
+ * The customer's text as one JSON string with its angle brackets removed, so it can neither close the
+ * data block nor open another.
+ */
 export function fenceUserText(message: string): string {
-  return message.replace(/<\/?customer_message>/gi, "");
+  return JSON.stringify(message.replace(/[<>]/g, " "));
 }
 
 export function buildMessages(input: { policy: PolicyFacts; orders: OrderFact[]; message: string; today: string }): ChatMessage[] {
