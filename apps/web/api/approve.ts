@@ -1,4 +1,4 @@
-import { ConfigError, InstructionRefused, loadConfig, relayApproval, REPLIES } from "@refundguard/agent";
+import { InstructionRefused, loadConfig, relayApproval, REPLIES } from "@refundguard/agent";
 
 export default {
   async fetch(request: Request) {
@@ -12,7 +12,7 @@ export default {
       return Response.json({ ok: result.success, ...result }, { status: result.success ? 200 : 502 });
     } catch (err) {
       if (err instanceof InstructionRefused) return Response.json({ ok: false, reply: err.message }, { status: 403 });
-      console.error(JSON.stringify({ event: "refundguard.approve_failed", error: err instanceof ConfigError ? err.message : err instanceof Error ? err.name : "unknown" }));
+      console.error(JSON.stringify({ event: "refundguard.approve_failed", error: err instanceof Error ? `${err.name}: ${err.message}` : "unknown" }));
       return Response.json({ ok: false, reply: REPLIES.unavailable }, { status: 503 });
     }
   },

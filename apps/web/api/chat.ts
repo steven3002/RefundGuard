@@ -1,4 +1,4 @@
-import { ConfigError, SessionError, chatTurn, loadConfig, REPLIES } from "@refundguard/agent";
+import { SessionError, chatTurn, loadConfig, REPLIES } from "@refundguard/agent";
 
 export default {
   async fetch(request: Request) {
@@ -12,7 +12,7 @@ export default {
       return Response.json({ ok: true, ...result });
     } catch (err) {
       if (err instanceof SessionError) return Response.json({ ok: false, reply: err.message }, { status: 401 });
-      console.error(JSON.stringify({ event: "refundguard.chat_failed", error: err instanceof ConfigError ? err.message : err instanceof Error ? err.name : "unknown" }));
+      console.error(JSON.stringify({ event: "refundguard.chat_failed", error: err instanceof Error ? `${err.name}: ${err.message}` : "unknown" }));
       return Response.json({ ok: false, reply: REPLIES.unavailable }, { status: 503 });
     }
   },

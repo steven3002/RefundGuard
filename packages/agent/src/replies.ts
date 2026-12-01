@@ -24,7 +24,6 @@ export const REPLIES = {
   linkExpired: "The refund assistant needs the shop owner to renew its access.",
   escalated: "I've sent this to the shop owner.",
   alreadyRequested: "This refund is already waiting for the shop owner's approval.",
-  noOrders: "I can't find any orders paid from your account.",
   clarify: "Which order would you like refunded? Please give me its order number.",
   turnLimit: "This chat has reached its limit of 20 messages. Please start a new session.",
 } as const;

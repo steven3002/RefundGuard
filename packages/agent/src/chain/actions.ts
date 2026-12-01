@@ -59,6 +59,9 @@ export async function relayer(config: AgentConfig, gas = 400_000): Promise<Agent
   };
 }
 
+/** Native-lane gas for a relayed refund: a value-carrying execution used just over 400,000 on testnet. */
+export const REFUND_RELAY_GAS = 700_000;
+
 /** An instant refund: the linked agent key calls `refund(orderId)` from the merchant's account with the amount as value. */
 export async function refundAsAgent(config: AgentConfig, orderId: number, amountWei: bigint): Promise<ExecuteAsAgentResult> {
   if (amountWei % WEI_PER_UQOR !== 0n) throw new Error("The refund amount is not a whole number of uqor.");
@@ -67,7 +70,7 @@ export async function refundAsAgent(config: AgentConfig, orderId: number, amount
     chainId: config.chainId,
     owner: config.merchantNative,
     agentKey: agentKey(config),
-    relayer: await relayer(config),
+    relayer: await relayer(config, REFUND_RELAY_GAS),
     to: config.vault,
     valueWei: amountWei,
     data: encodeFunctionData({ abi: VAULT_ABI, functionName: "refund", args: [BigInt(orderId)] }),

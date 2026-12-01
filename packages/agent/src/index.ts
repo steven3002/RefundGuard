@@ -67,7 +67,7 @@ export async function chatTurn(config: AgentConfig, input: { session: SignedText
   const reasonHash = keccak256(stringToHex(message));
   if (paused) return refuse(config, "paused", null, { reasonHash });
   if (looksLikeInstruction(message)) return refuse(config, "instruction", null, { reasonHash });
-  if (orders.length === 0) return { reply: REPLIES.noOrders, action: "clarify" };
+  if (orders.length === 0) return refuse(config, "not_your_order", null, { reasonHash });
 
   const capWei = (rule?.perTxUqor ?? 0n) * WEI_PER_UQOR;
   const now = Math.floor(Date.now() / 1000);
@@ -109,7 +109,14 @@ export async function chatTurn(config: AgentConfig, input: { session: SignedText
       return { reply, action: "escalate", orderId: outcome.orderId, txHash, ...meta };
     }
     case "refund": {
-      const result = await refundAsAgent(config, outcome.orderId, outcome.amountWei);
+      let result;
+      try {
+        result = await refundAsAgent(config, outcome.orderId, outcome.amountWei);
+      } catch (err) {
+        log("execution_failed", { error: err instanceof Error ? err.message : String(err) });
+        const decisionTx = await record(config, outcome.orderId, "chain_refused", { error: err instanceof Error ? err.message : String(err) });
+        return { reply: REPLIES.unavailable, action: "refused", orderId: outcome.orderId, decisionTx, ...meta };
+      }
       log("execution", { txHash: result.txHash, success: result.success, reason: result.chainReason });
       if (result.success) {
         return { reply: refundedReply(outcome.amountWei / WEI_PER_UQOR), action: "refund", orderId: outcome.orderId, txHash: result.txHash, ...meta };
