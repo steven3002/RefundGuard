@@ -1,11 +1,11 @@
 // Written by apps/contracts/scripts/exportAbi.ts from the testnet deployment. Do not edit.
 
 export const EVM_CHAIN_ID = 9800;
-export const SHOP_ADDRESS = "0x0000000000000000000000000000000000000000" as const;
-export const VAULT_ADDRESS = "0x0000000000000000000000000000000000000000" as const;
-export const MERCHANT_ADDRESS = "0x0000000000000000000000000000000000000000" as const;
-export const AGENT_ACCOUNT = "0x0000000000000000000000000000000000000000" as const;
-export const DEPLOY_BLOCK = 0n;
+export const SHOP_ADDRESS = "0x8eb08f28c55E249dC5d3617C3fBa70B9a107974a" as const;
+export const VAULT_ADDRESS = "0x210acD2745980c1Adb98Be3AaA38A08Ab29941AC" as const;
+export const MERCHANT_ADDRESS = "0x827c3c150d6e8e6e5d4f8d6e1ce452e213055a11" as const;
+export const AGENT_ACCOUNT = "0x15F026765957091E68FB8B99F29e8318c8dB7E4A" as const;
+export const DEPLOY_BLOCK = 11064894n;
 
 export const shopAbi = [
   {
