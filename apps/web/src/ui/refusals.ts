@@ -4,6 +4,8 @@ import { BaseError, ContractFunctionRevertedError, UserRejectedRequestError } fr
 /** The contracts' errors in plain English. */
 export const CONTRACT_ERRORS: Record<string, string> = {
   NotMerchant: "Only the shop owner's account can do this.",
+  NotRefunder: "Only the shop's refund account can send an instant refund.",
+  SameAccount: "The shop owner, the refund account and the refund assistant must be three different accounts.",
   NotAgent: "Only the refund assistant's account can do this.",
   NotVault: "Only the refund vault can record a refund.",
   IsPaused: "Refunds are paused by the shop owner.",

@@ -3,11 +3,11 @@
  *
  *   init      make the agent key and the agent account (secrets saved locally, never printed)
  *   register  register the agent account's ML-DSA-87 key (after funding it)
- *   link      link the agent key to the merchant's account with its spending rule (asks for the mnemonic)
+ *   link      link the agent key to the refund float account with its spending rule
  *   window    open or renew the agent account's own EVM window, scoped to the vault
  *   env       print the settings for the hosting provider (secrets: run in your own terminal only)
  *   status    show the rule, the link's expiry, the window and balances
- *   revoke    end the agent key's link (asks for the mnemonic)
+ *   revoke    end the agent key's link (--account merchant for a link made on the merchant's own account)
  */
 import { parseArgs } from "node:util";
 
@@ -31,6 +31,7 @@ const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
     vault: { type: "string" },
+    account: { type: "string", default: "float" },
     index: { type: "string", default: "0" },
     "per-refund": { type: "string", default: "50" },
     "per-day": { type: "string", default: "200" },
@@ -46,7 +47,6 @@ const commands: Record<string, () => Promise<void>> = {
     if (!values.vault) throw new Error("link needs --vault 0x… (the deployed RefundVault).");
     return link(NETWORK, {
       vault: values.vault,
-      index,
       perRefundQor: values["per-refund"],
       perDayQor: values["per-day"],
       days: Number(values.days),
@@ -55,7 +55,10 @@ const commands: Record<string, () => Promise<void>> = {
   window: () => window(NETWORK, values.vault),
   env: () => env(NETWORK),
   status: () => status(NETWORK),
-  revoke: () => revoke(NETWORK, index),
+  revoke: () => {
+    if (values.account !== "float" && values.account !== "merchant") throw new Error("--account must be float or merchant.");
+    return revoke(NETWORK, { account: values.account, index });
+  },
 };
 
 const name = positionals[0] ?? "status";

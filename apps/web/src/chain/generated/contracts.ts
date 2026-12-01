@@ -1,11 +1,12 @@
 // Written by apps/contracts/scripts/exportAbi.ts from the testnet deployment. Do not edit.
 
 export const EVM_CHAIN_ID = 9800;
-export const SHOP_ADDRESS = "0x8eb08f28c55E249dC5d3617C3fBa70B9a107974a" as const;
-export const VAULT_ADDRESS = "0x210acD2745980c1Adb98Be3AaA38A08Ab29941AC" as const;
+export const SHOP_ADDRESS = "0x4d0b3B6f3f3950F569f8c1b37b0B72bFE8389f65" as const;
+export const VAULT_ADDRESS = "0x807165abbEE7fcE9689a238A60f78aC237607488" as const;
 export const MERCHANT_ADDRESS = "0x827c3c150d6e8e6e5d4f8d6e1ce452e213055a11" as const;
+export const REFUNDER_ADDRESS = "0xE923009515E770B46D7af2380C4F9188C88Ea30A" as const;
 export const AGENT_ACCOUNT = "0x15F026765957091E68FB8B99F29e8318c8dB7E4A" as const;
-export const DEPLOY_BLOCK = 11064894n;
+export const DEPLOY_BLOCK = 11087464n;
 
 export const shopAbi = [
   {
@@ -429,6 +430,11 @@ export const vaultAbi = [
       },
       {
         "internalType": "address",
+        "name": "refunder_",
+        "type": "address"
+      },
+      {
+        "internalType": "address",
         "name": "agentAccount_",
         "type": "address"
       },
@@ -521,6 +527,11 @@ export const vaultAbi = [
     "type": "error"
   },
   {
+    "inputs": [],
+    "name": "NotRefunder",
+    "type": "error"
+  },
+  {
     "inputs": [
       {
         "internalType": "uint256",
@@ -571,6 +582,11 @@ export const vaultAbi = [
   {
     "inputs": [],
     "name": "ReservedPrefix",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "SameAccount",
     "type": "error"
   },
   {
@@ -984,6 +1000,19 @@ export const vaultAbi = [
     "name": "refundApproved",
     "outputs": [],
     "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "refunder",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
     "type": "function"
   },
   {

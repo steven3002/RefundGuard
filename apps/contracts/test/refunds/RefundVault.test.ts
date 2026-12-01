@@ -14,13 +14,13 @@ const vectors = JSON.parse(readFileSync(new URL("../vectors/texts.json", import.
 describe("RefundVault", async () => {
   const { viem, provider } = await network.create();
   await installPqcMocks({ provider, artifacts });
-  const [merchant, agent, customer, other] = await viem.getWalletClients();
+  const [merchant, agent, customer, other, refunder] = await viem.getWalletClients();
   const publicClient = await viem.getPublicClient();
   const merchantKey = await createPreVerifiedSigner({ walletClient: merchant, signer: merchant.account.address });
 
   async function deploy() {
     const shop = await viem.deployContract("Shop", [merchant.account.address]);
-    const vault = await viem.deployContract("RefundVault", [merchant.account.address, agent.account.address, shop.address, CHAIN]);
+    const vault = await viem.deployContract("RefundVault", [merchant.account.address, refunder.account.address, agent.account.address, shop.address, CHAIN]);
     await shop.write.setVault([vault.address]);
     await shop.write.setItem([1n, SMALL, true]);
     await shop.write.setItem([2n, LARGE, true]);
@@ -43,20 +43,30 @@ describe("RefundVault", async () => {
   }
 
   describe("instant refunds", () => {
-    it("pays the original payer exactly the value sent", async () => {
+    it("pays the original payer exactly the value sent from the refund float account", async () => {
       const { shop, vault } = await deploy();
-      const tx = vault.write.refund([1n], { value: SMALL });
+      const tx = vault.write.refund([1n], { value: SMALL, account: refunder.account });
       await viem.assertions.balancesHaveChanged(tx, [
         { address: customer.account.address, amount: SMALL },
-        { address: merchant.account.address, amount: -SMALL },
+        { address: refunder.account.address, amount: -SMALL },
+        { address: merchant.account.address, amount: 0n },
         { address: vault.address, amount: 0n },
       ]);
       assert.equal(await shop.read.refundable([1n]), 0n);
     });
 
+    it("still lets the merchant refund from their own account", async () => {
+      const { vault } = await deploy();
+      const tx = vault.write.refund([1n], { value: SMALL });
+      await viem.assertions.balancesHaveChanged(tx, [
+        { address: customer.account.address, amount: SMALL },
+        { address: merchant.account.address, amount: -SMALL },
+      ]);
+    });
+
     it("emits Refunded as an instant refund", async () => {
       const { vault } = await deploy();
-      await viem.assertions.emitWithArgs(vault.write.refund([1n], { value: SMALL }), vault, "Refunded", [
+      await viem.assertions.emitWithArgs(vault.write.refund([1n], { value: SMALL, account: refunder.account }), vault, "Refunded", [
         1n,
         customer.account.address,
         SMALL,
@@ -64,11 +74,34 @@ describe("RefundVault", async () => {
       ]);
     });
 
-    it("accepts the refund only from the merchant's account", async () => {
+    it("accepts the refund only from the merchant's or the float account", async () => {
       const { vault } = await deploy();
       for (const caller of [agent, customer, other]) {
-        await viem.assertions.revertWithCustomError(vault.write.refund([1n], { value: SMALL, account: caller.account }), vault, "NotMerchant");
+        await viem.assertions.revertWithCustomError(vault.write.refund([1n], { value: SMALL, account: caller.account }), vault, "NotRefunder");
       }
+    });
+
+    it("refuses roles that share an account or are empty", async () => {
+      const shop = await viem.deployContract("Shop", [merchant.account.address]);
+      const zero = "0x0000000000000000000000000000000000000000";
+      const m = merchant.account.address, r = refunder.account.address, a = agent.account.address;
+      for (const args of [[m, m, a], [m, a, a], [a, r, a], [m, zero, a], [m, r, zero]] as const) {
+        await assert.rejects(viem.deployContract("RefundVault", [args[0], args[1], args[2], shop.address, CHAIN]));
+      }
+    });
+
+    it("pays the order once whichever path comes first: instant then approved, or approved then instant", async () => {
+      const { shop, vault } = await deploy();
+      const expiry = await expiryIn(3600);
+      await vault.write.refund([2n], { value: LARGE - 1n, account: refunder.account });
+      const a = await merchantKey.sign(CHAIN, approvalText(vault.address, 2n, LARGE, 40n, expiry));
+      await viem.assertions.revertWithCustomErrorWithArgs(vault.write.refundApproved([2n, LARGE, 40n, expiry, a.signatureHex], { account: agent.account }), vault, "OverRefundable", [2n, 1n, LARGE]);
+      const b = await merchantKey.sign(CHAIN, approvalText(vault.address, 2n, 1n, 41n, expiry));
+      await vault.write.refundApproved([2n, 1n, 41n, expiry, b.signatureHex], { account: agent.account });
+      assert.equal(await shop.read.refundable([2n]), 0n);
+      await viem.assertions.revertWithCustomError(vault.write.refund([2n], { value: 1n, account: refunder.account }), vault, "OverRefundable");
+      const paid = (await shop.read.order([2n])).refunded;
+      assert.equal(paid, LARGE);
     });
 
     it("never refunds more than was paid, nor the same order twice", async () => {

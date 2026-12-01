@@ -15,6 +15,7 @@ export async function env(net: Network): Promise<void> {
     SHOP_ADDRESS: s.link.shop,
     VAULT_ADDRESS: s.link.vault,
     MERCHANT_ADDRESS: s.link.merchant,
+    REFUNDER_ADDRESS: s.link.refunder,
     CHAIN_ID: net.chainId,
     CHAIN_REST: net.rest,
     CHAIN_RPC: net.rpc,

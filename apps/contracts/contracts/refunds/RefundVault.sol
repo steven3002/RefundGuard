@@ -6,9 +6,14 @@ import {PQText} from "bowline/contracts/approval/PQText.sol";
 import {Shop} from "../shop/Shop.sol";
 
 /// @title RefundVault
-/// @notice Pays refunds to the original payer of a Shop order: instant refunds sent from the merchant's
-/// account (by the merchant or the agent key linked to it), and larger refunds from a reserve once the
-/// merchant has signed an ML-DSA-87 approval. The merchant's signed texts also pause and resume refunds.
+/// @notice Pays refunds to the original payer of a Shop order: instant refunds sent from the refund float
+/// account (by the agent key linked to it) or from the merchant's own account, and larger refunds from a
+/// reserve once the merchant has signed an ML-DSA-87 approval. The merchant's signed texts also pause and
+/// resume refunds.
+///
+/// The float account exists because a linked key's spending rule limits calls with data, not plain value
+/// transfers: the key can send its account's QOR anywhere, up to the rule's caps. Linking it to a
+/// separate account that holds only a small float keeps the merchant's own funds out of its reach.
 contract RefundVault {
     string public constant APP = "refundguard-v1";
     string public constant EVM_CHAIN_ID = "9800";
@@ -21,6 +26,8 @@ contract RefundVault {
     }
 
     address public immutable merchant;
+    /// @notice The account the agent key is linked to; it holds the instant-refund float and nothing else.
+    address public immutable refunder;
     address public immutable agentAccount;
     Shop public immutable shop;
     /// @notice The Cosmos chain id the merchant's texts are signed for, e.g. `qorechain-diana`.
@@ -39,6 +46,8 @@ contract RefundVault {
     event Withdrawn(address indexed to, uint256 amount);
 
     error NotMerchant();
+    error NotRefunder();
+    error SameAccount();
     error NotAgent();
     error IsPaused();
     error UnknownOrder(uint256 orderId);
@@ -50,9 +59,13 @@ contract RefundVault {
     error TransferFailed();
     error ZeroAddress();
 
-    constructor(address merchant_, address agentAccount_, Shop shop_, string memory cosmosChainId_) {
-        if (merchant_ == address(0) || agentAccount_ == address(0) || address(shop_) == address(0)) revert ZeroAddress();
+    constructor(address merchant_, address refunder_, address agentAccount_, Shop shop_, string memory cosmosChainId_) {
+        if (merchant_ == address(0) || refunder_ == address(0) || agentAccount_ == address(0) || address(shop_) == address(0)) {
+            revert ZeroAddress();
+        }
+        if (merchant_ == refunder_ || merchant_ == agentAccount_ || refunder_ == agentAccount_) revert SameAccount();
         merchant = merchant_;
+        refunder = refunder_;
         agentAccount = agentAccount_;
         shop = shop_;
         cosmosChainId = cosmosChainId_;
@@ -73,8 +86,10 @@ contract RefundVault {
         _;
     }
 
-    /// @notice Instant refund from the merchant's account: forwards exactly the value to the order's payer.
-    function refund(uint256 orderId) external payable onlyMerchant whenNotPaused {
+    /// @notice Instant refund from the float account (or the merchant's own): forwards exactly the value to
+    /// the order's payer.
+    function refund(uint256 orderId) external payable whenNotPaused {
+        if (msg.sender != refunder && msg.sender != merchant) revert NotRefunder();
         address payer = _payable(orderId, msg.value);
         _pay(orderId, payer, msg.value, false);
     }

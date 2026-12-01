@@ -10,9 +10,12 @@ export interface AgentConfig {
   evmRpc: string;
   shop: Hex20;
   vault: Hex20;
+  /** The merchant's account: signs approvals and pauses, owns the reserve. */
   merchant: Hex20;
-  /** The merchant's `qor1…` form of the same account. */
   merchantNative: string;
+  /** The float account the agent key is linked to; instant refunds are paid from it. */
+  refunder: Hex20;
+  refunderNative: string;
   /** The linked ed25519 agent key's 32-byte seed, hex. */
   agentKeySeedHex: string;
   /** The agent account's mnemonic. */
@@ -70,6 +73,10 @@ export function loadConfig(env: Env = process.env): AgentConfig {
   const mnemonic = required(env, "AGENT_MNEMONIC");
   if (mnemonic.split(/\s+/).length < 12) throw new ConfigError("The setting AGENT_MNEMONIC must be a BIP-39 mnemonic.");
   const merchant = address(env, "MERCHANT_ADDRESS");
+  const refunder = address(env, "REFUNDER_ADDRESS");
+  if (merchant.toLowerCase() === refunder.toLowerCase()) {
+    throw new ConfigError("The settings MERCHANT_ADDRESS and REFUNDER_ADDRESS must be different accounts.");
+  }
   const days = Number(env.REFUND_WINDOW_DAYS?.trim() || "30");
   if (!Number.isInteger(days) || days < 1 || days > 365) {
     throw new ConfigError("The setting REFUND_WINDOW_DAYS must be a whole number of days from 1 to 365.");
@@ -83,6 +90,8 @@ export function loadConfig(env: Env = process.env): AgentConfig {
     vault: address(env, "VAULT_ADDRESS"),
     merchant,
     merchantNative: nativeAddress(merchant),
+    refunder,
+    refunderNative: nativeAddress(refunder),
     agentKeySeedHex: seed.toLowerCase(),
     agentMnemonic: mnemonic,
     ai: { endpoint: url(env, "AI_ENDPOINT"), key: required(env, "AI_KEY"), model: env.AI_MODEL?.trim() || undefined },
